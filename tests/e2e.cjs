@@ -22,6 +22,7 @@ run(8127, phone, async ({ page, context, url, tmp, errors, open, docs, toast, se
   same(await post("/api/setup", { password: "test-password" }, {}), 403, "other sites cannot set the password");
   await setPassword();
   same((await page.textContent("#rest-label")).startsWith("Left in"), true, "app starts empty and in English");
+  same(await page.evaluate(() => document.fonts.check("15px digits", "0")), true, "font with the slashed zero is loaded");
 
   const month = day(0).slice(0, 7);
   const categories = ["groceries", "shopping", "other"];

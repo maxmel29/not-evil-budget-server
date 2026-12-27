@@ -168,6 +168,6 @@ node tests/flows.cjs
 
 ## License
 
-[AGPL-3.0](LICENSE). You may use, change and share the app for free. If you share a changed version or run one for others, its source code must be open under the same license.
+[AGPL-3.0](LICENSE). You may use, change and share the app for free. If you share a changed version or run one for others, its source code must be open under the same license. The digits come from the Inter typeface, under the [SIL Open Font License](app/digits-license.txt).
 
 Names of other products belong to their owners. This project is not connected with them.

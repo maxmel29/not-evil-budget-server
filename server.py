@@ -49,7 +49,9 @@ TYPES = {
     ".css": "text/css; charset=utf-8",
     ".json": "application/json",
     ".png": "image/png",
+    ".txt": "text/plain; charset=utf-8",
     ".webmanifest": "application/manifest+json",
+    ".woff2": "font/woff2",
 }
 
 
@@ -57,7 +59,7 @@ def load_static():
     files = {}
     for path in APP.rglob("*.*"):
         plain = path.read_bytes()
-        packed = None if path.suffix == ".png" else gzip.compress(plain, mtime=0)
+        packed = None if path.suffix in (".png", ".woff2") else gzip.compress(plain, mtime=0)
         etag = f'W/"{hashlib.sha256(plain).hexdigest()[:20]}"'
         files["/" + path.relative_to(APP).as_posix()] = (plain, packed, etag, TYPES[path.suffix])
     return files
