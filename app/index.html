@@ -53,10 +53,12 @@
 
         <div class="columns">
           <div>
-            <div class="panel">
+            <div id="month" class="panel">
               <p id="rest-label" class="dim"></p>
               <h1 id="rest" class="num"></h1>
               <p id="per-day"></p>
+            </div>
+            <div id="status" class="panel">
               <p id="forecast" class="dim"></p>
               <div id="notes"></div>
               <p id="backup-due" class="note" data-phone hidden>
@@ -147,7 +149,8 @@
                 <button id="show-all" hidden>Show all</button>
               </div>
               <input id="search" type="search" placeholder="Search, e.g. bakery" aria-label="Search, e.g. bakery" />
-              <p class="dim">Tap an entry to change it. Swipe right to delete.</p>
+              <p class="dim touch">Tap an entry to change it. Swipe right to delete.</p>
+              <p class="dim mouse">Click an entry to change or delete it.</p>
               <div id="entries"></div>
               <button id="show-more" hidden>Show more</button>
             </div>
@@ -156,6 +159,7 @@
       </section>
 
       <section id="view-settings" hidden>
+        <h2>Money</h2>
         <details class="panel">
           <summary>Budgets</summary>
           <p class="dim">Amounts per month.</p>
@@ -273,6 +277,13 @@
         </details>
 
         <details class="panel">
+          <summary>Budgets start in</summary>
+          <p class="dim">Earlier months are for reference only, without a budget or month-end closing.</p>
+          <select id="start" aria-label="Budgets start in"></select>
+        </details>
+
+        <h2>Entering</h2>
+        <details class="panel">
           <summary>Own categories</summary>
           <p class="dim">
             Two at most, because many small budgets make it easier to overspend. Best take the money for it from another budget.
@@ -300,12 +311,7 @@
           </form>
         </details>
 
-        <details class="panel">
-          <summary>Budgets start in</summary>
-          <p class="dim">Earlier months are for reference only, without a budget or month-end closing.</p>
-          <select id="start" aria-label="Budgets start in"></select>
-        </details>
-
+        <h2>App</h2>
         <details class="panel">
           <summary>Language and currency</summary>
           <div class="grid">
@@ -387,14 +393,14 @@
       <form method="dialog">
         <h3 id="ask-title"></h3>
         <p id="ask-hint" class="dim"></p>
-        <button autofocus>Cancel</button>
         <button id="ask-yes" value="yes"></button>
+        <button autofocus>Cancel</button>
       </form>
     </dialog>
 
-    <dialog id="edit">
+    <dialog id="edit" aria-labelledby="edit-title">
       <form method="dialog" autocomplete="off">
-        <h3>Change entry</h3>
+        <h3 id="edit-title">Change entry</h3>
         <label>Amount<input name="amount" class="amount" inputmode="decimal" /></label>
         <label>What<input name="what" maxlength="100" list="shops" /></label>
         <datalist id="shops"></datalist>

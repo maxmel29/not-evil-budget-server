@@ -24,6 +24,10 @@
 :root:not(.phone) [data-phone] {
   display: none !important;
 }
+html {
+  /* Room for the navigation when something is scrolled into view. */
+  scroll-padding: 8px 0 72px;
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -120,7 +124,7 @@ input,
 select,
 textarea {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -181,7 +185,7 @@ label textarea {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
+  min-height: 44px;
   color: var(--text);
   font-size: 15px;
 }
@@ -195,11 +199,15 @@ label textarea {
 
 .columns {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0 32px;
 }
 @media (min-width: 760px) {
   .columns {
     grid-template-columns: 1fr 1fr;
+  }
+  html {
+    scroll-padding: 56px 0 8px;
   }
   main {
     padding-block: 8px;
@@ -214,15 +222,58 @@ label textarea {
     border-bottom: 1px solid var(--line);
   }
   nav a {
-    padding-block: 12px;
+    flex: 1 1 0;
+    padding-block: 13px;
+  }
+  nav::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 8px;
+    width: calc((100% - 16px) / 3);
+    height: 2px;
+    background: var(--text);
+  }
+  nav:has(:nth-child(2)[aria-current])::after {
+    translate: 100%;
+  }
+  nav:has(:nth-child(3)[aria-current])::after {
+    translate: 200%;
   }
 }
 .columns > div {
   min-width: 0;
 }
+/* On a phone, the categories come right after the amount. */
+@media (width < 760px) {
+  #view-add .columns > div {
+    display: contents;
+  }
+  #status {
+    order: 1;
+  }
+  #overspent ~ * {
+    order: 2;
+  }
+}
 .panel {
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
+}
+@media (width >= 760px) {
+  #month {
+    padding-bottom: 8px;
+    border: 0;
+  }
+  #status {
+    padding-top: 0;
+  }
+}
+#view-settings > h2 {
+  padding: 14px 0 6px;
+}
+#view-settings > * + h2 {
+  padding-top: 32px;
 }
 .panel > * + *,
 form > * + *,
@@ -245,6 +296,9 @@ form > * + *,
 }
 .item {
   padding: 6px 0;
+}
+.item button {
+  min-width: 44px;
 }
 .item + .item,
 .rows > * + * {
@@ -304,12 +358,18 @@ form > * + *,
 }
 .stepper {
   display: grid;
-  grid-template-columns: 42px 1fr 42px;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
   text-align: center;
 }
 summary {
   cursor: pointer;
+}
+/* Easier to tap, without taking more space. */
+summary,
+.row a {
+  margin: -12px 0;
+  padding: 12px 0;
 }
 summary b {
   float: right;
@@ -424,7 +484,7 @@ details .item details,
   left: 50%;
   transform: translateX(-50%);
   color: var(--dim);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .day {
@@ -463,7 +523,7 @@ details .item details,
 }
 .entry[data-swipe="left"]::before {
   content: attr(data-right);
-  background: #3a3a3a;
+  background: #333;
   text-align: right;
 }
 
@@ -471,7 +531,7 @@ dialog {
   width: min(400px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   padding: 14px;
-  border: 1px solid #444;
+  border: 1px solid #555;
   border-radius: 4px;
   background: var(--field);
   color: inherit;
@@ -522,4 +582,74 @@ dialog form > * {
 }
 #login button {
   width: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:hover:enabled {
+    filter: brightness(1.35);
+  }
+  button.primary:hover:enabled {
+    filter: brightness(0.85);
+  }
+  .entry:hover > div {
+    background: var(--field);
+  }
+  .touch {
+    display: none;
+  }
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .mouse {
+    display: none;
+  }
+}
+
+/* Motion only shows what happened: a button is pressed, a row comes or goes. */
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: scale 0.12s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active {
+    scale: 0.95;
+  }
+  .target:active {
+    scale: 0.98;
+  }
+}
+/* More only with a mouse, so on PCs. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  nav::after {
+    transition: translate 0.2s;
+  }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height 0.2s,
+      opacity 0.2s,
+      content-visibility 0.2s allow-discrete;
+  }
+  details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+  .new {
+    animation: row 0.25s;
+  }
+  .gone {
+    overflow: clip;
+    animation: row 0.2s reverse forwards;
+  }
+}
+@keyframes row {
+  from {
+    height: 0;
+    padding-block: 0;
+    opacity: 0;
+  }
 }

@@ -1,5 +1,5 @@
 import { t, tr, money, euros, dayLabel, monthName, formatDate, amountInput } from "./i18n.js";
-import { state, save, saveSettings, remove } from "./store.js";
+import { state, save, saveSettings, remove, upToDate } from "./store.js";
 import { $, addDays, addMonths, daysIn, esc, newId, parseAmount, sum, thisMonth, toDate, today, toIso } from "./util.js";
 import { ask, bar, once, openDialog, options, rejectIban, toast, tone } from "./ui.js";
 import * as b from "./budget.js";
@@ -208,7 +208,7 @@ function receivedTargets(amount) {
 const askAgain = (amount, name) =>
   ask(t`Enter ${money(amount)} again?`, t`The same amount is already entered for this day under “${name}”.`, t`Yes, enter it`);
 
-function readEntry() {
+async function readEntry() {
   const amount = parseAmount(amountField.value);
   const date = entryDate();
   if (!(kind === "expense" ? amount >= 0 : amount > 0)) {
@@ -220,12 +220,13 @@ function readEntry() {
     toast(dateError());
     return null;
   }
+  if (!(await upToDate())) return null;
   return { amount, date, created: Date.now() };
 }
 export const dateError = () => t`The date must be between ${formatDate(b.minDate())} and today.`;
 
 async function addExpense(category) {
-  const entry = readEntry();
+  const entry = await readEntry();
   if (!entry) return;
   const { amount, date } = entry;
   const month = date.slice(0, 7);
@@ -290,7 +291,7 @@ async function choosePot(purpose, amount) {
 }
 
 async function addReceived(target) {
-  const entry = readEntry();
+  const entry = await readEntry();
   if (!entry) return;
   const { amount, date } = entry;
   const what = whatField.value.trim();

@@ -1,0 +1,5 @@
+{
+  "budgets": [{"other": "5"}, "5"], "categories": [{}, [{"id": "cat1"}]], "pots": [[null], [{"id": "p", "name": "P", "kind": "goal", "amount": 1, "due": "x"}]],
+  "fund": ["1"], "start": ["x"], "lastBackup": [5], "closed": [{"2026-11": null}], "snapshots": [{"2026-11": {}}],
+  "moves": [{"2026-11": 5}, {"2026-11": [{}]}], "goal": [5], "wishes": [[{"id": "w"}]], "presets": [[{}]]
+}

@@ -1,6 +1,6 @@
 import { CURRENCIES, currency, isLang, lang, preferredLang, setLocale, tr } from "./i18n.js";
 import { state, saveSettings, start } from "./store.js";
-import { $ } from "./util.js";
+import { $, today } from "./util.js";
 import { clearCache, missingSnapshots } from "./budget.js";
 import { renderAdd, clearEntry } from "./add.js";
 import { renderClosing } from "./closing.js";
@@ -13,7 +13,9 @@ import { renderConnection } from "./connection.js";
 
 const PAGES = ["add", "book", "settings"];
 
+let drawn;
 async function render() {
+  drawn = today();
   clearCache();
   const { settings } = state;
   const newLang = isLang(settings.lang) ? settings.lang : lang;
@@ -39,6 +41,7 @@ function translate() {
 }
 
 function route() {
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
   const [name, sub] = location.hash.slice(1).split("/");
   const page = PAGES.includes(name) ? name : "add";
   for (const p of PAGES) $(`view-${p}`).hidden = p !== page;
@@ -55,7 +58,11 @@ function route() {
 }
 
 addEventListener("hashchange", route);
+// Without this, iPhones do not show that a button is pressed.
+addEventListener("touchstart", () => {}, { passive: true });
 document.addEventListener("visibilitychange", () => document.hidden || render());
+// Left open past midnight
+setInterval(() => drawn === today() || render(), 30000);
 
 await setLocale(preferredLang);
 translate();

@@ -3,34 +3,56 @@ import * as storage from "./storage.js";
 
 const PATH = /^(?:lists\/(expenses|received|fixed|income)\/[\w-]{1,64}|settings)$/;
 
-// The rules of server.py and more, so a broken backup file cannot keep the app from starting.
+// The same rules as in server.py. The app does not start with settings that break them.
 const isObject = (x) => typeof x === "object" && x !== null && !Array.isArray(x);
-const isList = (x) => Array.isArray(x) && x.every(isObject);
-const isNumber = Number.isFinite;
-const isText = (x) => typeof x === "string";
-const SETTINGS = [
-  [isList, ["categories", "pots", "presets", "wishes"]],
-  [isObject, ["budgets", "snapshots", "moves", "goal"]],
-  [isNumber, ["savings", "fund", "fundRate"]],
-  [isText, ["lang", "currency", "start", "lastBackup"]],
-];
-const validSettings = (data) => SETTINGS.every(([valid, keys]) => keys.every((key) => data[key] == null || valid(data[key])));
+const number = (x) => Number.isFinite(x) && Math.abs(x) <= 1e15;
+const text = (x) => typeof x === "string";
+const pattern = (regex) => (x) => text(x) && regex.test(x);
+const listOf = (check) => (x) => Array.isArray(x) && x.every(check);
+const table = (check) => (x) => isObject(x) && Object.values(x).every(check);
+// Fields that are not named here are allowed.
+const fields =
+  (needed, optional = {}) =>
+  (x) =>
+    isObject(x) &&
+    Object.entries(needed).every(([key, check]) => check(x[key])) &&
+    Object.entries(optional).every(([key, check]) => x[key] == null || check(x[key]));
 
-function validEntry(list, data) {
-  const dated = list === "expenses" || list === "received";
-  const texts = dated ? ["what", list === "expenses" ? "category" : "type"] : ["name"];
-  return (
-    isNumber(data.amount) &&
-    Math.abs(data.amount) <= 1e7 &&
-    (dated ? /^\d{4}-\d\d-\d\d$/.test(data.date) : [1, 3, 6, 12].includes(data.every)) &&
-    texts.every((key) => isText(data[key]))
-  );
-}
+const day = pattern(/^\d{4}-\d\d-\d\d$/);
+const month = pattern(/^\d{4}-\d\d$/);
+const dated = { date: day, amount: number, what: text };
+const regular = { name: text, amount: number, every: (x) => [1, 3, 6, 12].includes(x) };
+const CHECKS = {
+  expenses: fields({ ...dated, category: text }, { pot: text, created: number }),
+  received: fields({ ...dated, type: text }, { pot: text, created: number }),
+  fixed: fields(regular, { day: (x) => Number.isInteger(x) && x >= 0 && x <= 31, cancelBy: day }),
+  income: fields(regular),
+  settings: fields(
+    {},
+    {
+      lang: text,
+      currency: text,
+      start: (x) => x === "" || month(x),
+      lastBackup: day,
+      savings: number,
+      fund: number,
+      fundRate: number,
+      goal: fields({}, { amount: number, months: number }),
+      budgets: table(number),
+      categories: listOf(fields({ id: text, name: text })),
+      pots: listOf(fields({ id: text, name: text, kind: text, amount: number }, { due: month, before: table(number) })),
+      presets: listOf(fields({ name: text, category: text })),
+      wishes: listOf(fields({ id: text, name: text, amount: number, created: number })),
+      snapshots: table(fields({ budgets: table(number) }, { fundRate: number })),
+      moves: table(listOf(fields({ id: text, from: text, to: text, amount: number, date: day }))),
+      closed: table(fields({ rest: text })),
+    },
+  ),
+};
 
 function check(path, data) {
   const match = PATH.exec(path);
-  const valid = match && isObject(data) && (match[1] ? validEntry(match[1], data) : validSettings(data));
-  if (!valid) throw new Error(`Not valid: ${path}`);
+  if (!match || !CHECKS[match[1] ?? "settings"](data)) throw new Error(`Not valid: ${path}`);
 }
 
 // No limit, so a backup is restored completely or not at all.

@@ -55,12 +55,17 @@ async function onPhone() {
       same(Object.keys(await docs()), [], `backup with ${name} changes nothing`);
     }
 
-    for (const [key, value] of Object.entries({ budgets: "5", categories: {}, pots: [null], fund: "1" })) {
+    const bad = Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, "broken-settings.json"))));
+    for (const [key, value] of bad.flatMap(([key, values]) => values.map((value) => [key, value]))) {
       fs.writeFileSync(broken, JSON.stringify({ ...backup, settings: { ...settings, [key]: value } }));
       await restore(app, broken);
       await toast("did not work");
-      same(Object.keys(await docs()), [], `backup with broken ${key} changes nothing`);
+      same(Object.keys(await docs()), [], `backup with ${key} as ${JSON.stringify(value)} changes nothing`);
     }
+    fs.writeFileSync(broken, JSON.stringify({ ...backup, fixed: [{ id: "f", name: "Rent", amount: 1, every: 1, day: "<i>" }] }));
+    await restore(app, broken);
+    await toast("did not work");
+    same(Object.keys(await docs()), [], "backup with a broken day changes nothing");
     fs.writeFileSync(broken, JSON.stringify({ ...backup, expenses: [], settings: { lang: "xx", currency: "ABC", pots: [{ id: '"><i class="injected">', name: "Trip", kind: "goal", amount: 100 }] } }));
     await restore(app, broken);
     await toast("restored");

@@ -8,6 +8,7 @@
 Settings via environment variables: BUDGET_DATA (data folder), BUDGET_HOST, BUDGET_PORT,
 BUDGET_LOG_LEVEL (DEBUG also logs every request), PUID and PGID (owner of the data when started as root).
 """
+import contextlib
 import datetime
 import getpass
 import gzip
@@ -19,6 +20,7 @@ import os
 import re
 import secrets
 import signal
+import socket
 import sqlite3
 import sys
 import threading
@@ -37,8 +39,8 @@ log = logging.getLogger("budget")
 
 LISTS = ("expenses", "received", "fixed", "income")
 DOC_PATH = re.compile(rf"lists/({'|'.join(LISTS)})/[\w-]{{1,64}}|settings", re.ASCII)
-DAY = re.compile(r"\d{4}-\d\d-\d\d", re.ASCII)
 MAX_BODY = 1_000_000
+MAX_CONNECTIONS = 64
 SESSION_SECONDS = 180 * 86400
 BACKUP_DAYS = 30
 MIN_PASSWORD = 8
@@ -74,28 +76,76 @@ class HttpError(Exception):
         self.status, self.text = status, text
 
 
+def number(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and abs(x) <= 1e15
+
+
+def text(x):
+    return isinstance(x, str)
+
+
+def one_of(*values):
+    return lambda x: number(x) and x in values
+
+
+def pattern(regex):
+    return lambda x: text(x) and re.fullmatch(regex, x, re.ASCII) is not None
+
+
+def list_of(check):
+    return lambda x: isinstance(x, list) and all(map(check, x))
+
+
+def table(check):
+    return lambda x: isinstance(x, dict) and all(map(check, x.values()))
+
+
+def fields(needed, **optional):
+    """Fields that are not named here are allowed."""
+    return lambda x: (
+        isinstance(x, dict)
+        and all(check(x.get(k)) for k, check in needed.items())
+        and all(x.get(k) is None or check(x[k]) for k, check in optional.items())
+    )
+
+
+# The same rules as in phone/web/js/backend.js. The app does not start with settings that break them.
+day, month = pattern(r"\d{4}-\d\d-\d\d"), pattern(r"\d{4}-\d\d")
+dated = {"date": day, "amount": number, "what": text}
+regular = {"name": text, "amount": number, "every": one_of(1, 3, 6, 12)}
+CHECKS = {
+    "expenses": fields({**dated, "category": text}, pot=text, created=number),
+    "received": fields({**dated, "type": text}, pot=text, created=number),
+    "fixed": fields(regular, day=one_of(*range(32)), cancelBy=day),
+    "income": fields(regular),
+    "settings": fields(
+        {},
+        lang=text,
+        currency=text,
+        start=lambda x: x == "" or month(x),
+        lastBackup=day,
+        savings=number,
+        fund=number,
+        fundRate=number,
+        goal=fields({}, amount=number, months=number),
+        budgets=table(number),
+        categories=list_of(fields({"id": text, "name": text})),
+        pots=list_of(fields({"id": text, "name": text, "kind": text, "amount": number}, due=month, before=table(number))),
+        presets=list_of(fields({"name": text, "category": text})),
+        wishes=list_of(fields({"id": text, "name": text, "amount": number, "created": number})),
+        snapshots=table(fields({"budgets": table(number)}, fundRate=number)),
+        moves=table(list_of(fields({"id": text, "from": text, "to": text, "amount": number, "date": day}))),
+        closed=table(fields({"rest": text})),
+    ),
+}
+
+
 def check_doc(path, data):
     match = DOC_PATH.fullmatch(path)
     if not match:
         raise HttpError(400, "Unknown path")
-    if not isinstance(data, dict):
-        raise HttpError(400, "Object expected")
-    kind = match[1]
-    if not kind:
-        return
-    amount = data.get("amount")
-    if isinstance(amount, bool) or not isinstance(amount, (int, float)) or abs(amount) > 1e7:
-        raise HttpError(400, "amount must be a number")
-    if kind in ("expenses", "received"):
-        if not DAY.fullmatch(str(data.get("date"))):
-            raise HttpError(400, "date must be YYYY-MM-DD")
-        texts = ("what", "category" if kind == "expenses" else "type")
-    else:
-        texts = ("name",)
-        if data.get("every") not in (1, 3, 6, 12):
-            raise HttpError(400, "every must be 1, 3, 6 or 12")
-    if not all(isinstance(data.get(k), str) for k in texts):
-        raise HttpError(400, f"{' and '.join(texts)} must be text")
+    if not CHECKS[match[1] or "settings"](data):
+        raise HttpError(400, f"Not valid: {path}")
 
 
 def parse_json(text):
@@ -152,6 +202,9 @@ class Store:
         for path, data in docs.items():
             if data is not None:
                 check_doc(path, data)
+        return self._save(docs)
+
+    def _save(self, docs):
         with self.lock, self.db:
             for path, data in docs.items():
                 if data is None:
@@ -161,12 +214,14 @@ class Store:
             return self._next_rev()
 
     def merge(self, path, changes):
-        """Changes single fields, so two devices do not overwrite each other's settings. None removes a field."""
+        """Changes single fields, so two devices do not overwrite each other's settings. None removes a field.
+        Checks only the changes, so an old value cannot block new ones."""
+        check_doc(path, changes)
         with self.lock:
             row = self.db.execute("SELECT data FROM docs WHERE path=?", (path,)).fetchone()
             merged = {**(json.loads(row[0]) if row else {}), **changes}
             data = {k: v for k, v in merged.items() if v is not None}
-            return self.write({path: data}), data
+            return self._save({path: data}), data
 
     def wipe(self):
         with self.lock, self.db:
@@ -182,7 +237,7 @@ class Store:
         return self.meta("password") is not None
 
     def set_password(self, pw, only_first=False):
-        if len(pw) < MIN_PASSWORD:
+        if len(pw.strip()) < MIN_PASSWORD:
             raise HttpError(400, f"The password needs at least {MIN_PASSWORD} characters.")
         if only_first and self.has_password():
             raise HttpError(409, "A password has already been set.")
@@ -296,7 +351,7 @@ class LoginLimit:
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version, sys_version = "Budget", ""
-    timeout = 60
+    timeout = 15
     # Send headers and body in one packet, otherwise every response waits about 40 ms.
     wbufsize, disable_nagle_algorithm = -1, True
     store: Store
@@ -417,7 +472,11 @@ class Handler(BaseHTTPRequestHandler):
             if parse_qs(u.query).get("rev") == [str(self.store.rev())]:
                 return self.reply(204, headers=headers)
             rev, docs = self.store.everything()
-            return self.reply(200, {"rev": rev, "docs": docs, "backedUp": self.store.meta("backup_date")}, headers=headers)
+            body = json.dumps({"rev": rev, "docs": docs, "backedUp": self.store.meta("backup_date")}, ensure_ascii=False).encode()
+            if self.accepts_gzip():
+                body = gzip.compress(body, 5)
+                headers.append(("Content-Encoding", "gzip"))
+            return self.reply(200, body, headers=headers)
         if self.command == "POST" and p == "/api/logout":
             self.store.end_session(t)
             return self.reply(200, {"ok": True}, headers=[self.cookie("", 0)])
@@ -436,14 +495,40 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, {"rev": self.store.write({path: None})})
         raise HttpError(404, "Not found")
 
+    def accepts_gzip(self):
+        return "gzip" in self.headers.get("Accept-Encoding", "")
+
     def file(self, path, headers=()):
         plain, packed, etag, content_type = STATIC[path]
         headers = [*headers, ("Cache-Control", "no-cache"), ("ETag", etag), ("Vary", "Accept-Encoding")]
         if etag in self.headers.get("If-None-Match", ""):
             return self.reply(304, headers=headers)
-        if packed and "gzip" in self.headers.get("Accept-Encoding", ""):
+        if packed and self.accepts_gzip():
             return self.reply(200, packed, content_type, [*headers, ("Content-Encoding", "gzip")])
         self.reply(200, plain, content_type, headers)
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 64  # the default of 5 drops connections when a page loads many files
+
+    def __init__(self, *args):
+        self.connections = {}
+        super().__init__(*args)
+
+    def process_request(self, request, client_address):
+        """When too many connections are open, the oldest one makes room. Browsers connect again on their own."""
+        if len(self.connections) >= MAX_CONNECTIONS:
+            oldest = next(iter(self.connections))
+            self.connections.pop(oldest, None)
+            with contextlib.suppress(OSError):
+                oldest.shutdown(socket.SHUT_RDWR)
+        self.connections[request] = None
+        super().process_request(request, client_address)
+
+    def shutdown_request(self, request):
+        self.connections.pop(request, None)
+        super().shutdown_request(request)
 
 
 def prepare_data():
@@ -495,9 +580,7 @@ def main():
     else:
         Handler.store, Handler.limit = store, LoginLimit()
         threading.Thread(target=store.backup_loop, daemon=True).start()
-        ThreadingHTTPServer.request_queue_size = 64  # the default of 5 drops connections when a page loads many files
-        server = ThreadingHTTPServer((HOST, PORT), Handler)
-        server.daemon_threads = True
+        server = Server((HOST, PORT), Handler)
         # shutdown() waits for serve_forever(), so it has to run in another thread.
         for sig in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sig, lambda *_: threading.Thread(target=server.shutdown).start())

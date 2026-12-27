@@ -1,7 +1,7 @@
 import { t, tr, money, euros, amountInput, currencyOptions, currency, lang, formatDate, monthLabel } from "./i18n.js";
 import { state, save, saveSettings, remove } from "./store.js";
 import { signOut } from "./backend.js";
-import { confirmDelete, editForm, onSubmit, options, rejectIban, toast } from "./ui.js";
+import { confirmDelete, drawRows, editForm, onSubmit, options, rejectIban, toast } from "./ui.js";
 import { $, addMonths, daysIn, esc, monthRange, newId, parseAmount, sum, thisMonth, today } from "./util.js";
 import * as b from "./budget.js";
 import { potSummary } from "./pots.js";
@@ -35,19 +35,16 @@ export function renderSettings() {
   renderSavings();
 
   const own = (state.settings.categories ?? []).filter((c) => !c.deleted);
-  $("category-list").innerHTML = own.map((c) => item(c.id, c.name, t`${money(state.settings.budgets?.[c.id] ?? 0)} a month`)).join("");
+  drawRows($("category-list"), own.map((c) => item(c.id, c.name, t`${money(state.settings.budgets?.[c.id] ?? 0)} a month`)).join(""));
   categoryForm.form.hidden = !categoryForm.item && b.categories().length >= b.MAX_CATEGORIES;
 
-  $("pot-items").innerHTML = b
-    .openPots()
-    .map((p) => item(p.id, p.name, p.kind === "yearly" ? `${t`Yearly budget`}: ${potSummary(p)}` : potSummary(p)))
-    .join("");
+  const pots = b.openPots().map((p) => item(p.id, p.name, p.kind === "yearly" ? `${t`Yearly budget`}: ${potSummary(p)}` : potSummary(p)));
+  drawRows($("pot-items"), pots.join(""));
   const yearly = sum(b.openPots("yearly"), (p) => p.amount);
   $("pot-total").textContent = yearly ? t`Yearly budgets in total: ${money(yearly)}, that is ${money(yearly / 12)} a month.` : "";
 
-  $("preset-list").innerHTML = presets()
-    .map((p, i) => item(i, p.name, esc(b.categoryName(p.category))))
-    .join("");
+  const buttons = presets().map((p, i) => item(i, p.name, esc(b.categoryName(p.category))));
+  drawRows($("preset-list"), buttons.join(""));
   presetForm.fields.category.innerHTML = options(
     [...b.categories(), b.YEARLY].map((c) => [c, esc(b.categoryName(c))]),
     presetForm.fields.category.value,
@@ -64,16 +61,16 @@ export function renderSettings() {
 
 function renderAmounts(list, total) {
   $(`${list}-total`).textContent = state[list].length ? t`${money(total)} / month` : "";
-  $(`${list}-list`).innerHTML = [...state[list]]
+  const rows = [...state[list]]
     .sort((x, y) => y.amount / y.every - x.amount / x.every)
     .map((x) => {
       const details = [`<span class="num">${money(x.amount)}</span> ${tr(EVERY[x.every])}`];
       if (x.every > 1) details.push(t`${money(x.amount / x.every)} a month`);
-      if (x.day) details.push(t`on day ${x.day}`);
+      if (x.day) details.push(t`on day ${esc(x.day)}`);
       if (x.cancelBy) details.push(x.cancelBy < today() ? t`Cancellation deadline passed` : t`cancel by ${formatDate(x.cancelBy)}`);
       return item(x.id, x.name, details.join(", "));
-    })
-    .join("");
+    });
+  drawRows($(`${list}-list`), rows.join(""));
 }
 
 function amountList(list) {
@@ -205,7 +202,6 @@ onSubmit(savingsForm, async () => {
   else savingsForm.dataset.dirty = "1";
 });
 
-const nextId = (prefix, list) => `${prefix}${Math.max(0, ...list.map((x) => Number(x.id.slice(prefix.length)))) + 1}`;
 const sameName = (x, y) => x.toLowerCase() === y.toLowerCase();
 const replaceOrAdd = (list, old, item) => (old ? list.map((x) => (x === old ? item : x)) : [...list, item]);
 const exists = () => toast(t`That one already exists.`);
@@ -217,7 +213,7 @@ const categoryForm = editForm("category-form", async (fields, old) => {
   if (!name || !(budget >= 0)) return toast(t`Please enter a name and a budget, e.g. 30`);
   if (rejectIban(name)) return;
   if ([...b.categories(), b.YEARLY].some((c) => c !== old?.id && sameName(b.categoryName(c), name))) return exists();
-  const id = old?.id ?? nextId("cat", list);
+  const id = old?.id ?? newId();
   const current = list.find((c) => c.id === id);
   const changes = { categories: replaceOrAdd(list, current, { id, name }), budgets: { ...state.settings.budgets, [id]: budget } };
   if (!(await saveSettings(changes))) return;
@@ -257,7 +253,7 @@ const potForm = editForm("pot-form", async (fields, old) => {
   if (!name || !(amount > 0)) return toast(t`Enter a name and an amount, e.g. 19.90`);
   if (rejectIban(name)) return;
   if (b.openPots().some((p) => p.id !== old?.id && sameName(p.name, name))) return exists();
-  const pot = { id: old?.id ?? nextId("pot", list), name, kind, amount };
+  const pot = { id: old?.id ?? newId(), name, kind, amount };
   if (kind === "goal" && fields.due.value) pot.due = fields.due.value;
   if (kind === "yearly" && old?.kind === "yearly") {
     const lastYear = new Date().getFullYear() - 1;

@@ -19,6 +19,26 @@ export function toast(text, ...actions) {
   toastTimer = setTimeout(() => (box.hidden = true), actions.length ? 9000 : 4500);
 }
 
+// Draws a list again. On a PC, one or two rows fade in or out. More than that is another view, which just appears.
+export function drawRows(box, html) {
+  const old = [...box.children];
+  box.innerHTML = html;
+  const rows = [...box.children];
+  const missing = (from, list) => {
+    const texts = new Set(list.map((row) => row.textContent));
+    const found = from.filter((row) => !texts.has(row.textContent));
+    return found.length <= 2 ? found : [];
+  };
+  for (const row of missing(rows, old)) row.classList.add("new");
+  for (const row of missing(old, rows)) {
+    row.className += " gone";
+    row.inert = true;
+    box.insertBefore(row, box.children[old.indexOf(row)] ?? null);
+    row.onanimationend = () => row.remove();
+    if (!row.getAnimations().length) row.remove();
+  }
+}
+
 // Resolves with the value of the pressed button, or "" on Escape.
 export const openDialog = (dialog) =>
   new Promise((done) => {

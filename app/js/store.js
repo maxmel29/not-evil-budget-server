@@ -2,6 +2,7 @@ import { t } from "./i18n.js";
 import { $ } from "./util.js";
 import { toast } from "./ui.js";
 import * as backend from "./backend.js";
+import { mergeChange } from "./merge.js";
 
 const LISTS = ["expenses", "received", "fixed", "income"];
 export const state = { expenses: [], received: [], fixed: [], income: [], settings: {}, backedUp: null };
@@ -54,6 +55,13 @@ async function refresh() {
   }
 }
 
+// After a failed save, the entry may have arrived anyway. So the data is loaded again before the next one.
+export async function upToDate() {
+  if (stale) await refresh();
+  if (stale) toast(t`Saving did not work. Please try again.`);
+  return !stale;
+}
+
 export function start(changed) {
   onChange = changed;
   document.addEventListener("visibilitychange", refresh);
@@ -65,6 +73,7 @@ export function start(changed) {
 async function write(request, change) {
   pending++;
   writes++;
+  const slow = setTimeout(() => toast(t`Saving…`), 400);
   try {
     const res = await request;
     change(res.data);
@@ -82,6 +91,7 @@ async function write(request, change) {
     );
     return false;
   } finally {
+    clearTimeout(slow);
     pending--;
     writes++;
   }
@@ -91,7 +101,13 @@ export function save(list, id, data) {
   const path = `lists/${list}/${id}`;
   return write(backend.put(path, data), (saved) => (docs[path] = saved));
 }
-export const saveSettings = (changes) => write(backend.mergeSettings(changes), (saved) => (docs.settings = saved));
+// Another device may have changed the same list in the meantime. So the newest state is loaded first and both changes are kept.
+export async function saveSettings(changes) {
+  const before = state.settings;
+  await refresh();
+  const merged = Object.entries(changes).map(([key, value]) => [key, mergeChange(before[key], value, state.settings[key])]);
+  return write(backend.mergeSettings(Object.fromEntries(merged)), (saved) => (docs.settings = saved));
+}
 export function remove(list, id) {
   const path = `lists/${list}/${id}`;
   return write(backend.remove(path), () => delete docs[path]);

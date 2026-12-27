@@ -1,6 +1,6 @@
 import { t, money } from "./i18n.js";
 import { state, save, saveSettings, remove } from "./store.js";
-import { once, onSubmit, rejectIban, toast } from "./ui.js";
+import { drawRows, once, onSubmit, rejectIban, toast } from "./ui.js";
 import { $, esc, newId, parseAmount, sum, today } from "./util.js";
 import { categoryName, leftIn } from "./budget.js";
 
@@ -21,18 +21,17 @@ export function renderWishes() {
       const left = online - w.amount;
       const text =
         left < 0 ? t`The online budget would then be ${money(-left)} over.` : t`That leaves ${money(left)} in the online budget.`;
-      return wishRow(w, text, `<button data-buy="${esc(w.id)}">${t`Buy`}</button>`);
+      return wishRow(w, `. ${text}`, `<button data-buy="${esc(w.id)}">${t`Buy`}</button>`);
     })
     .join("");
-  $("wishes-waiting").innerHTML = waiting
-    .map((w) => wishRow(w, t`wait ${Math.max(1, Math.ceil((WAIT - Date.now() + w.created) / HOUR))} h`, ""))
-    .join("");
+  const rows = waiting.map((w) => wishRow(w, `, ${t`wait ${Math.max(1, Math.ceil((WAIT - Date.now() + w.created) / HOUR))} h`}`, ""));
+  drawRows($("wishes-waiting"), rows.join(""));
   $("wishes-skipped").hidden = !skipped.length;
   $("wishes-skipped").textContent = t`Said no: ${skipped.length}×. ${money(sum(skipped, (w) => w.amount))} not spent.`;
 }
 
 const wishRow = (w, text, buttons) =>
-  `<div class="item"><span>${esc(w.name)}<small><span class="num">${money(w.amount)}</span>, ${text}</small></span>${buttons}<button data-skip="${esc(w.id)}">${t`Skip it`}</button></div>`;
+  `<div class="item"><span>${esc(w.name)}<small><span class="num">${money(w.amount)}</span>${text}</small></span>${buttons}<button data-skip="${esc(w.id)}">${t`Skip it`}</button></div>`;
 
 const answer = (id, value) => saveSettings({ wishes: wishes().map((w) => (w.id === id ? { ...w, answer: value } : w)) });
 
@@ -57,7 +56,7 @@ $("wishes-due").onclick = $("wishes-waiting").onclick = once(async (e) => {
     if (await answer(skip, "no")) toast(t`${money(wish.amount)} not spent.`, [t`Undo`, () => answer(skip)]);
     return;
   }
-  const id = newId();
+  const { id } = wish;
   const entry = { date: today(), amount: wish.amount, category: "shopping", what: wish.name, created: Date.now() };
   if (!(await save("expenses", id, entry)) || !(await answer(buy, "yes"))) return;
   toast(t`${money(wish.amount)} added to ${categoryName("shopping")}`, [

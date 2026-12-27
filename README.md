@@ -171,13 +171,14 @@ This needs Python 3.10 or newer. Data goes into `./data`. Without `BUDGET_HOST` 
 ## Good to know
 
 - Entries can go back to last month, or to the month your budgets start in if that is earlier.
-- If two devices change the same setting at the same moment, the later change wins. Different settings do not affect each other.
+- Several devices can be used at the same time. If two change the same list or value at the same moment, the later change wins.
 
 ## Security
 
 - The password is stored as a salted scrypt hash. Sessions last 180 days.
 - Five wrong passwords lock the sign-in for one minute, for everyone. Each one is logged with its address.
 - Behind a reverse proxy, set the HSTS header there.
+- Keep the app in your own network or behind a VPN.
 - The data is not encrypted on disk. Anyone with access to the server's files can read it.
 - Do not store account numbers or passwords in the app.
 - On the phone, the data is protected by the screen lock. The Android app keeps it out of cloud backups.
@@ -206,6 +207,7 @@ npm install --no-save playwright && npx playwright install chromium
 node tests/e2e.cjs
 node tests/flows.cjs
 node tests/phone.cjs
+node tests/motion.cjs
 PHONE=1 node tests/flows.cjs
 ```
 

@@ -4,6 +4,7 @@ import gzip
 import http.client
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -93,6 +94,11 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("PUT", "/api/doc/settings", b'{"budgets":{"other":NaN}}')[0], 400)
         self.assertEqual(self.call("PUT", "/api/doc/lists/fixed/x1", {"name": "Rent", "amount": 1, "every": 0})[0], 400)
         self.assertEqual(self.call("PUT", "/api/doc/lists/other/x1", ENTRY)[0], 400)
+        for change in ({"day": "<b>"}, {"day": 32}, {"cancelBy": 5}):
+            self.assertEqual(self.call("PUT", "/api/doc/lists/fixed/x1", {"name": "Rent", "amount": 1, "every": 1, **change})[0], 400)
+        for key, values in json.loads((ROOT / "tests" / "broken-settings.json").read_text()).items():
+            for value in values:
+                self.assertEqual(self.call("PATCH", "/api/doc/settings", {key: value})[0], 400, f"{key}: {value}")
         self.assertEqual(self.docs(), {})
 
     def test_many_at_once_or_nothing(self):
@@ -105,6 +111,15 @@ class Http(unittest.TestCase):
         self.assertEqual(self.docs(), {two: ENTRY})
         self.call("DELETE", "/api/data")
         self.assertEqual(self.docs(), {})
+
+    def test_many_open_connections_do_not_block(self):
+        idle = [socket.create_connection(("127.0.0.1", self.port)) for _ in range(200)]
+        self.assertEqual(self.call("GET", "/healthz")[0], 200)
+        status = Path(f"/proc/{self.proc.pid}/status")
+        if status.exists():
+            self.assertLess(int(re.search(r"Threads:\t(\d+)", status.read_text())[1]), 80)
+        for s in idle:
+            s.close()
 
     def test_no_second_request_inside_the_first(self):
         inner = b"GET /healthz HTTP/1.1\r\nHost: a\r\n\r\n"
@@ -170,6 +185,10 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(self.store.session(t), 0)
         self.assertTrue(self.store.check_password("second-password"))
         self.assertFalse(self.store.check_password("first-password"))
+
+    def test_old_broken_settings_do_not_block_changes(self):
+        self.store._save({"settings": {"wishes": [{"id": 5}]}})
+        self.assertEqual(self.store.merge("settings", {"lang": "fr"})[1], {"wishes": [{"id": 5}], "lang": "fr"})
 
     def test_backup(self):
         self.assertIsNone(self.store.backup())

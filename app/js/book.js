@@ -1,7 +1,7 @@
 import { t, tr, money, euros, amountInput, dayLabel, formatDate, monthLabel, monthName } from "./i18n.js";
 import { state } from "./store.js";
 import { $, addDays, addMonths, cents, daysIn, esc, isoWeek, monday, monthRange, sum, thisMonth, toDate, today, toIso } from "./util.js";
-import { bar, tone } from "./ui.js";
+import { bar, drawRows, tone } from "./ui.js";
 import * as b from "./budget.js";
 import { potBar, potSummary } from "./pots.js";
 import { reopenMonth } from "./closing.js";
@@ -284,7 +284,7 @@ function renderList(expenses, from, to) {
     date = e.date;
     return heading + (e.from ? moveRow(e) : entryRow(e));
   });
-  $("entries").innerHTML = html.join("") || `<p class="dim">${query ? t`Nothing found.` : t`No entries in this period.`}</p>`;
+  drawRows($("entries"), html.join("") || `<p class="dim">${query ? t`Nothing found.` : t`No entries in this period.`}</p>`);
 }
 
 const typeName = (e) => (e.type ? tr(b.RECEIVED[e.type]) : b.categoryName(e.category));

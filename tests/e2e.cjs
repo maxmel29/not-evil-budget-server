@@ -160,6 +160,48 @@ run(8127, phone, async ({ page, context, url, tmp, errors, open, docs, toast, se
   await restore(automatic);
   same(await lists(), 445, "restore from the server backup");
 
+  // Two devices change the same list before they see each other's change.
+  await open();
+  const tablet = await context.newPage();
+  await open("add", tablet);
+  for (const [p, name] of [[page, "Lamp"], [tablet, "Chair"], [page, "Table"]]) {
+    await p.fill("#wish-form [name=name]", name);
+    await p.fill("#wish-form [name=amount]", "20");
+    await p.press("#wish-form [name=amount]", "Enter");
+    await p.locator("#wishes-waiting", { hasText: name }).waitFor();
+  }
+  await tablet.close();
+  same((await docs()).settings.wishes.map((w) => w.name).slice(-3), ["Lamp", "Chair", "Table"], "both devices keep their wishes");
+
+  // The entry arrives, but the answer gets lost.
+  await open("book");
+  await page.click("nav a");
+  const count = await lists();
+  await page.route("**/api/doc/lists/expenses/*", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  const enter = async () => {
+    await page.fill("#entry [name=amount]", "7.77");
+    await page.click("#targets [value=other]");
+  };
+  await enter();
+  await toast("did not work");
+  await page.unroute("**/api/doc/lists/expenses/*");
+  await enter();
+  await page.waitForSelector("#ask[open]");
+  same(await lists(), count + 1, "asks before the same entry is saved twice");
+  await page.goBack();
+  await page.waitForSelector("#ask", { state: "hidden" });
+  same(await lists(), count + 1, "back closes an open question");
+  errors.length = 0;
+
+  await page.clock.install({ time: new Date("2030-01-31T22:59:50Z") });
+  await open();
+  same((await page.textContent("#rest-label")).trim(), "Left in January", "month before midnight");
+  await page.clock.runFor(60000);
+  same((await page.textContent("#rest-label")).trim(), "Left in February", "month changes at midnight");
+
   await open("settings");
   await page.click("#sign-out");
   await page.waitForURL("**/login");
