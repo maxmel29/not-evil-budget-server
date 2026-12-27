@@ -171,6 +171,10 @@ This needs Python 3.10 or newer. Data goes into `./data`. Without `BUDGET_HOST` 
 - Do not store account numbers or passwords in the app.
 - On the phone, the data is protected by the screen lock.
 
+## Privacy
+
+Your data stays on your phone or on your own server. The app has no tracking and passes nothing on. The web app is hosted on GitHub Pages. When it loads or updates, GitHub can see the visit and the IP address, but not your entries.
+
 ## Development
 
 | Path | Content |

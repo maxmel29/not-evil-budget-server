@@ -405,5 +405,7 @@
   "The data on the server stays there. The app shows the data on this phone again.": "Los datos del servidor se quedan allí. La app vuelve a mostrar los datos de este móvil.",
   "Use only this phone?": "¿Usar solo este móvil?",
   "Yes, switch": "Sí, cambiar",
-  "Try again": "Intentar de nuevo"
+  "Try again": "Intentar de nuevo",
+  "What happens to my data?": "¿Qué pasa con mis datos?",
+  "It stays on this device, or on your own server if you use one. The app has no tracking and passes nothing on. If it comes from a page on the internet, the host of that page can see visits and IP addresses, but not your entries.": "Se quedan en este dispositivo o en tu propio servidor, si usas uno. La app no te rastrea ni transmite nada a terceros. Si viene de una página de internet, el proveedor de esa página puede ver las visitas y las direcciones IP, pero no tus movimientos."
 }

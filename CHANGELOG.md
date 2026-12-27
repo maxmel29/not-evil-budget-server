@@ -11,6 +11,7 @@ Versions follow [semantic versioning](https://semver.org).
 - A double tap at the end of the month no longer settles two months, and "Add several at once" no longer adds twice.
 - A damaged backup file always gets a message.
 - Long names stay inside the page, and lost connections no longer fill the log.
+- The help says what happens to your data.
 
 ## 1.1.0
 
