@@ -384,6 +384,7 @@
   "Choose “Add to Home Screen”.": "Wähle „Zum Home-Bildschirm“.",
   "Is the entry missing? Then open this page in Safari.": "Der Eintrag fehlt? Dann öffne diese Seite in Safari.",
   "Open the app from there. It also works offline.": "Öffne die App von dort. Sie funktioniert auch offline.",
+  "The last automatic backup failed. Check on the server if the disk is full or the backups folder is not writable.": "Die letzte automatische Sicherung ist fehlgeschlagen. Prüfe am Server, ob die Festplatte voll ist oder der Ordner backups nicht beschreibbar ist.",
   "Time for a backup. Your data is only on this phone.": "Zeit für eine Sicherung. Deine Daten liegen nur auf diesem Handy.",
   "Your data is only on this phone. If you lose the phone or delete the app, only a backup brings it back.": "Deine Daten liegen nur auf diesem Handy. Verlierst du es oder löschst du die App, hilft nur eine Sicherung.",
   "Data on this phone": "Daten auf diesem Handy",

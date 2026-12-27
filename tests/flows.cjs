@@ -105,6 +105,12 @@ const { run, runPhone, same } = require("./browser.cjs");
   await fill("fixed-form", { amount: "650" });
   same(await text("#goal-3"), "3 months: €3,780", "savings goal from fixed costs and budgets");
 
+  await fill("budget-form", { other: "0" });
+  await open();
+  same(await page.locator(`${target("other")} .warn`).count(), 0, "no warning for a category without a budget");
+  await open("settings");
+  await fill("budget-form", { other: "50" });
+
   await open();
   same(await both(), ["€600", "€1,000"], "budgets and emergency fund");
   await spend(120, "eating");

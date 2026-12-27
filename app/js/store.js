@@ -5,7 +5,7 @@ import * as backend from "./backend.js";
 import { mergeChange } from "./merge.js";
 
 const LISTS = ["expenses", "received", "fixed", "income"];
-export const state = { expenses: [], received: [], fixed: [], income: [], settings: {}, backedUp: null };
+export const state = { expenses: [], received: [], fixed: [], income: [], settings: {}, backedUp: null, backupFailed: false };
 
 let docs = null;
 let rev = -1;
@@ -38,6 +38,7 @@ async function load() {
       ({ docs, rev } = res);
       stale = false;
       state.backedUp = res.backedUp;
+      state.backupFailed = res.backupFailed;
       await apply();
     }
     return;

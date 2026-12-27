@@ -89,6 +89,7 @@ function renderSummary() {
   $("notes").innerHTML = notes.map((n) => `<p class="note">${esc(n)}</p>`).join("");
 
   $("backup-due").hidden = !b.backupDue();
+  $("backup-failed").hidden = !state.backupFailed;
 
   $("fund").innerHTML = `${euros(b.fund())} <span class="dim">${t`of ${euros(b.goal())}`}</span>`;
   $("fund-bar").innerHTML = bar(b.goal() ? b.fund() / b.goal() : 0);

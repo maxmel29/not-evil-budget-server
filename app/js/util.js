@@ -8,6 +8,8 @@ export const hasIban = (s) => /\b[A-Z]{2}\d{2}(\s?[A-Z0-9]{4}){3,}/i.test(s);
 // The last dot or comma is the decimal separator if at most two digits follow: 1.234,50 and 1,234.50 both work.
 export function parseAmount(input) {
   if (input.includes("-")) return NaN;
+  // Something else between two digits, such as 10+5, is not one number.
+  if (/\d\D*[^\d\s.,'’]\D*\d/.test(input)) return NaN;
   const s = input.replace(/[^\d.,]/g, "");
   if (!/\d/.test(s)) return NaN;
   const [, whole, decimals = ""] = s.match(/^(.*?)(?:[.,](\d{0,2}))?$/);

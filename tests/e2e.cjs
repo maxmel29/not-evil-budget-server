@@ -45,6 +45,12 @@ run(8127, phone, async ({ page, context, url, tmp, errors, open, docs, toast, se
   };
   same(written, want, "amounts are written and read as in each language");
 
+  const typed = await page.evaluate(async () => {
+    const { parseAmount } = await import("/js/util.js");
+    return ["10+5", "5*3", "10/2", "1 234,50", "1'234.50", "€ 12.50", "12,50 €", "CHF 7"].map(parseAmount);
+  });
+  same(typed, [null, null, null, 1234.5, 1234.5, 12.5, 12.5, 7], "sums are refused, not read as one number");
+
   const month = day(0).slice(0, 7);
   const categories = ["groceries", "shopping", "other"];
   const expenses = Array.from({ length: 440 }, (_, i) => ({
@@ -151,6 +157,27 @@ run(8127, phone, async ({ page, context, url, tmp, errors, open, docs, toast, se
   const sorted = (file) => file.expenses.map((e) => JSON.stringify(Object.entries(e).sort())).sort();
   same(sorted(JSON.parse(fs.readFileSync(automatic))), sorted(exported), "server backup equals app backup");
 
+  // A folder with the name of the temporary file makes the next backup fail.
+  await open();
+  same(await page.isVisible("#backup-failed"), false, "no warning while backups work");
+  await add("1", "other");
+  const today = await page.evaluate(() => new Date().toLocaleDateString("sv"));
+  const blocked = path.join(folder, `not-evil-budget-backup-${today}.tmp`);
+  fs.mkdirSync(blocked);
+  killServer();
+  await startServer();
+  await wake();
+  await page.waitForSelector("#backup-failed", { state: "visible" });
+  same(await page.isVisible("#backup-failed"), true, "warning after a failed backup");
+  fs.rmdirSync(blocked);
+  killServer();
+  await startServer();
+  await wake();
+  await page.waitForSelector("#backup-failed", { state: "hidden" });
+  same(await page.isVisible("#backup-failed"), false, "warning goes when a backup works again");
+  errors.length = 0;
+  await open("settings");
+
   await page.click("#wipe");
   await page.fill("#wipe-word", "DELETE");
   await page.click("#wipe-ok");
@@ -158,7 +185,7 @@ run(8127, phone, async ({ page, context, url, tmp, errors, open, docs, toast, se
   same(await docs(), {}, "delete everything");
   await open("settings");
   await restore(automatic);
-  same(await lists(), 445, "restore from the server backup");
+  same(await lists(), 446, "restore from the server backup");
 
   // Two devices change the same list before they see each other's change.
   await open();
