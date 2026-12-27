@@ -48,16 +48,8 @@ exports.servePhone = async (port) => {
   return { url: `http://127.0.0.1:${port}/budget`, tmp, folder, build, start, stop, remove };
 };
 
-exports.run = async (port, options, test) => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "budget-test-"));
-  const url = `http://127.0.0.1:${port}`;
-  const env = { ...process.env, BUDGET_DATA: path.join(tmp, "data"), BUDGET_PORT: port, BUDGET_HOST: "127.0.0.1", TZ: "Europe/Berlin" };
-  let server;
-  const startServer = async () => {
-    server = spawn("python3", [path.join(__dirname, "..", "server.py")], { env, stdio: ["ignore", "ignore", "inherit"] });
-    while (!(await fetch(`${url}/healthz`).catch(() => null))) await new Promise((done) => setTimeout(done, 50));
-  };
-  await startServer();
+// A page with a fixed locale that collects browser errors, and what both versions of the app share. Closes everything at the end.
+async function inBrowser(url, options, test, cleanUp) {
   const browser = await launch();
   try {
     const context = await browser.newContext({ timezoneId: "Europe/Berlin", locale: "en-GB", ...options });
@@ -72,8 +64,30 @@ exports.run = async (port, options, test) => {
       await p.waitForSelector("main:not(.loading)");
       if (hash === "settings") await p.evaluate(() => document.querySelectorAll("#view-settings details").forEach((d) => (d.open = true)));
     };
-    const docs = () => page.evaluate(async () => (await (await fetch("/api/data")).json()).docs);
     const toast = (text) => page.locator("#toast", { hasText: text }).waitFor();
+    await test({ page, context, url, errors, open, toast });
+  } catch (e) {
+    console.error(e);
+    process.exitCode = 1;
+  }
+  await browser.close();
+  await cleanUp();
+}
+
+exports.run = async (port, options, test) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "budget-test-"));
+  const url = `http://127.0.0.1:${port}`;
+  const env = { ...process.env, BUDGET_DATA: path.join(tmp, "data"), BUDGET_PORT: port, BUDGET_HOST: "127.0.0.1", TZ: "Europe/Berlin" };
+  let server;
+  const startServer = async () => {
+    server = spawn("python3", [path.join(__dirname, "..", "server.py")], { env, stdio: ["ignore", "ignore", "inherit"] });
+    while (!(await fetch(`${url}/healthz`).catch(() => null))) await new Promise((done) => setTimeout(done, 50));
+  };
+  const killServer = () => server.kill("SIGKILL");
+  await startServer();
+  const withServer = (app) => {
+    const { page } = app;
+    const docs = () => page.evaluate(async () => (await (await fetch("/api/data")).json()).docs);
     const setPassword = async () => {
       await page.goto(url);
       await page.fill("[name=password]", "test-password");
@@ -81,41 +95,23 @@ exports.run = async (port, options, test) => {
       await page.click("#login button");
       await page.waitForSelector("main:not(.loading)");
     };
-    await test({ page, context, url, tmp, errors, open, docs, toast, setPassword, startServer, killServer: () => server.kill("SIGKILL") });
-  } catch (e) {
-    console.error(e);
-    process.exitCode = 1;
-  }
-  await browser.close();
-  server.kill();
-  fs.rmSync(tmp, { recursive: true });
+    return test({ ...app, tmp, docs, setPassword, startServer, killServer });
+  };
+  await inBrowser(url, options, withServer, () => {
+    server.kill();
+    fs.rmSync(tmp, { recursive: true });
+  });
 };
 
 // Like run(), but for the version without a server.
 exports.runPhone = async (port, options, test) => {
   const phone = await exports.servePhone(port);
-  const browser = await launch();
-  try {
-    const context = await browser.newContext({ timezoneId: "Europe/Berlin", locale: "en-GB", ...options });
-    context.setDefaultTimeout(6000);
-    const page = await context.newPage();
-    const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-    const open = async (hash = "add", p = page) => {
-      await p.goto("about:blank");
-      await p.goto(`${phone.url}/#${hash}`);
-      await p.waitForSelector("main:not(.loading)");
-      if (hash === "settings") await p.evaluate(() => document.querySelectorAll("#view-settings details").forEach((d) => (d.open = true)));
-    };
-    const docs = (p = page) => p.evaluate(async () => (await (await import("/budget/js/backend.js")).load()).docs);
-    const toast = (text) => page.locator("#toast", { hasText: text }).waitFor();
-    await test({ ...phone, page, context, errors, open, docs, toast, setPassword: () => open() });
-  } catch (e) {
-    console.error(e);
-    process.exitCode = 1;
-  }
-  await browser.close();
-  await phone.stop().catch(() => {});
-  phone.remove();
+  const withPhone = (app) => {
+    const docs = (p = app.page) => p.evaluate(async () => (await (await import("/budget/js/backend.js")).load()).docs);
+    return test({ ...phone, ...app, docs, setPassword: () => app.open() });
+  };
+  await inBrowser(phone.url, options, withPhone, async () => {
+    await phone.stop().catch(() => {});
+    phone.remove();
+  });
 };

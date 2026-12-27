@@ -2,7 +2,7 @@ import { t, tr, money, euros, amountInput, currencyOptions, currency, lang, form
 import { state, save, saveSettings, remove } from "./store.js";
 import { signOut } from "./backend.js";
 import { confirmDelete, drawRows, editForm, once, onSubmit, options, rejectIban, toast } from "./ui.js";
-import { $, addMonths, daysIn, esc, monthRange, newId, parseAmount, sum, thisMonth, today } from "./util.js";
+import { $, addMonths, cents, daysIn, esc, monthRange, newId, parseAmount, sum, thisMonth, today } from "./util.js";
 import * as b from "./budget.js";
 import { potSummary } from "./pots.js";
 import { presets } from "./add.js";
@@ -19,7 +19,7 @@ export function renderSettings() {
 
   renderAmounts("income", b.monthlyIncome());
   renderAmounts("fixed", b.monthlyFixed());
-  const open = Math.round((b.monthlyIncome() - b.monthlyFixed() - (state.settings.savings ?? 0) - b.totalBudget()) * 100) / 100;
+  const open = cents(b.monthlyIncome() - b.monthlyFixed() - (state.settings.savings ?? 0) - b.totalBudget());
   $("income-plan").className = open < 0 ? "down" : open > 0 ? "warn" : "up";
   $("income-plan").textContent =
     open < 0
@@ -161,7 +161,7 @@ function renderSavings() {
     const { savings = 0, fundRate = 0, goal } = state.settings;
     savingsFields.savings.value = amountInput(savings);
     savingsFields.fundRate.value = amountInput(fundRate);
-    savingsFields.fund.value = amountInput(Math.round(b.fund() * 100) / 100);
+    savingsFields.fund.value = amountInput(cents(b.fund()));
     savingsFields.goal.value = goal?.amount ? "own" : (goal?.months ?? 3);
     savingsFields.goalAmount.value = goal?.amount ? amountInput(goal.amount) : "";
   }
