@@ -43,4 +43,8 @@ export const HELP = [
     "Can I bring in transactions from my bank?",
     "Yes, without a connection to your bank. Export a CSV file there and turn it into a backup file, then load it with “Restore backup”. The guide is on the project page, linked below.",
   ],
+  [
+    "What happens to my data?",
+    "It stays on this device, or on your own server if you use one. The app has no tracking and passes nothing on. If it comes from a page on the internet, the host of that page can see visits and IP addresses, but not your entries.",
+  ],
 ];

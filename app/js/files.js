@@ -1,5 +1,5 @@
 export async function saveFile(name, type, content) {
-  // The Android app asks where to save the file.
+  // The native app asks where to save the file.
   if (window.nativeApp)
     return new Promise((done) => {
       window.fileSaved = done;

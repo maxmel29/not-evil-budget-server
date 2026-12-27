@@ -1,4 +1,4 @@
-// Lets the Android app switch between its own data and a server. The app also checks for this file to recognize a server.
+// Lets the native app switch between its own data and a server. The app also checks for this file to recognize a server.
 import { t } from "./i18n.js";
 import { ask, onSubmit, toast } from "./ui.js";
 import { $ } from "./util.js";

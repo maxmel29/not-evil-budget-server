@@ -2,7 +2,7 @@
 """Builds the version without a server: the app from app/ with storage on the phone.
 
   python3 phone/build.py dist              web app for any static web server with HTTPS
-  python3 phone/build.py --android dist    files for the Android app
+  python3 phone/build.py --android dist    files for the native app
 """
 import hashlib
 import json

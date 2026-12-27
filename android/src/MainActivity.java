@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** The content waits here while the file dialog is open. Android may stop the app in that time. */
+    /** The content waits here while the file dialog is open. The system may stop the app in that time. */
     private File waiting() {
         return new File(getCacheDir(), "waiting");
     }

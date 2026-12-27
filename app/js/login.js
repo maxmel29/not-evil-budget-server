@@ -20,7 +20,7 @@ $("intro").textContent = configured ? t`Sign in with your password.` : t`Choose 
 form.querySelector("button").textContent = configured ? t`Sign in` : t`Set password`;
 password.focus();
 
-// In the Android app, a forgotten password must not block the way to the data on the phone.
+// In the native app, a forgotten password must not block the way to the data on the phone.
 $("disconnect").hidden = !window.nativeApp;
 $("disconnect").onclick = () => nativeApp.disconnect();
 

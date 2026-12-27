@@ -382,7 +382,7 @@
   "In the browser, this device deletes your data after 7 days without use. On the home screen it stays.": "Im Browser löscht dieses Gerät deine Daten nach 7 Tagen ohne Nutzung. Am Home-Bildschirm bleiben sie.",
   "Tap the share button of your browser.": "Tippe im Browser auf „Teilen“.",
   "Choose “Add to Home Screen”.": "Wähle „Zum Home-Bildschirm“.",
-  "Is the entry missing? Then open this page in Safari.": "Der Eintrag fehlt? Dann öffne diese Seite in Safari.",
+  "Is the entry missing? Then open this page in the browser that came with your phone.": "Der Eintrag fehlt? Dann öffne diese Seite im vorinstallierten Browser deines Handys.",
   "Open the app from there. It also works offline.": "Öffne die App von dort. Sie funktioniert auch offline.",
   "The last automatic backup failed. Check on the server if the disk is full or the backups folder is not writable.": "Die letzte automatische Sicherung ist fehlgeschlagen. Prüfe am Server, ob die Festplatte voll ist oder der Ordner backups nicht beschreibbar ist.",
   "Time for a backup. Your data is only on this phone.": "Zeit für eine Sicherung. Deine Daten liegen nur auf diesem Handy.",
@@ -405,5 +405,7 @@
   "The data on the server stays there. The app shows the data on this phone again.": "Die Daten am Server bleiben dort. Die App zeigt wieder die Daten auf diesem Handy.",
   "Use only this phone?": "Nur dieses Handy nutzen?",
   "Yes, switch": "Ja, wechseln",
-  "Try again": "Noch einmal versuchen"
+  "Try again": "Noch einmal versuchen",
+  "What happens to my data?": "Was passiert mit meinen Daten?",
+  "It stays on this device, or on your own server if you use one. The app has no tracking and passes nothing on. If it comes from a page on the internet, the host of that page can see visits and IP addresses, but not your entries.": "Sie bleiben auf diesem Gerät oder auf deinem eigenen Server, falls du einen nutzt. Die App hat kein Tracking und gibt nichts weiter. Kommt sie von einer Seite im Internet, kann der Anbieter dieser Seite Besuche und IP-Adressen sehen, aber nicht deine Einträge."
 }

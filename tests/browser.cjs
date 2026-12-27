@@ -21,7 +21,7 @@ const launch = () =>
   playwright[browserName].launch({ executablePath: browserName === "chromium" ? process.env.CHROMIUM : undefined });
 exports.launch = launch;
 
-// The version without a server on a plain web server, in a subfolder as on GitHub Pages.
+// The version without a server on a plain web server, in a subfolder like the published one.
 exports.servePhone = async (port) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "budget-phone-"));
   const folder = path.join(tmp, "dist");

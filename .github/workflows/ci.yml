@@ -36,7 +36,7 @@ jobs:
           node tests/phone.cjs
           PHONE=1 node tests/flows.cjs
           node tests/motion.cjs
-      - name: The same in the browser engine of iPhones
+      - name: The same in a second browser engine
         env:
           BROWSER: webkit
         run: |

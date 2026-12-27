@@ -79,7 +79,7 @@ Plain HTTP is not encrypted, so others in the same network could read your passw
 - **VPN:** many VPN tools can put HTTPS in front of a local port. Point it to `http://127.0.0.1:8344`. Only your own devices can reach the app then.
 - **Reverse proxy:** forward to `127.0.0.1:8344` and send the header `X-Forwarded-Proto: https`, so the session cookie is marked as secure. Some proxies send it on their own.
 
-To put the app on your home screen, open it in the phone's browser and choose "Add to Home Screen". On an iPhone, not every browser offers this. Safari does.
+To put the app on your home screen, open it in the phone's browser and choose "Add to Home Screen". If the browser does not offer this, use the one that came with the phone.
 
 Do not expose the app to the public internet. It is made for a home network or VPN.
 
@@ -87,13 +87,13 @@ Do not expose the app to the public internet. It is made for a home network or V
 
 The app is the same, but there is no server and no password. Your data is only on the phone, so **back it up now and then**: Settings, "Back up data". The app reminds you every two weeks. If you lose the phone or delete the app, only a backup brings the data back.
 
-### iPhone, Android and other devices
+### As a web app
 
 1. Open **https://maxmel29.github.io/not-evil-budget-server/** in the browser.
-2. Tap the share button or the menu of the browser and choose "Add to Home Screen". On an iPhone, not every browser offers this. Safari does.
+2. Tap the share button or the menu of the browser and choose "Add to Home Screen". If the browser does not offer this, use the one that came with the phone.
 3. Open the app from the home screen. From then on it works offline and updates itself.
 
-The page is only the app. It has no database, and your entries never leave the device. Do not enter anything in the browser tab: iPhones delete the data of a tab after 7 days without use, so there the app only opens from the home screen.
+The page is only the app. It has no database, and your entries never leave the device. Do not enter anything in the browser tab: some phones delete the data of a tab after 7 days without use, so there the app only opens from the home screen.
 
 ### Use it with your server
 
@@ -171,6 +171,10 @@ This needs Python 3.10 or newer. Data goes into `./data`. Without `BUDGET_HOST` 
 - Do not store account numbers or passwords in the app.
 - On the phone, the data is protected by the screen lock.
 
+## Privacy
+
+Your data stays on your phone or on your own server. The app has no tracking and passes nothing on. The web app is hosted on GitHub Pages. When it loads or updates, GitHub can see the visit and the IP address, but not your entries.
+
 ## Development
 
 | Path | Content |
@@ -183,7 +187,7 @@ This needs Python 3.10 or newer. Data goes into `./data`. Without `BUDGET_HOST` 
 | `app/js/` | One file per page or dialog, no build step |
 | `app/lang/` | Translations |
 | `phone/` | Version without a server: storage in the browser, offline start, `build.py` |
-| `android/` | Android app around the same files, not released yet: storage, file dialogs, `build.sh` |
+| `android/` | Native app around the same files, not released yet: storage, file dialogs, `build.sh` |
 | `tests/` | Tests with invented data |
 
 Texts in the code are English and act as keys. `app/lang/*.json` holds the translations. To add a language, copy one of these files, translate the values, then add it to the language menu in `index.html` and to `LOCALES` in `app/js/i18n.js`.
@@ -199,10 +203,10 @@ node tests/motion.cjs
 PHONE=1 node tests/flows.cjs
 ```
 
-`python3 phone/build.py dist` builds the web app without a server. Any web server with HTTPS can deliver it. `sh android/build.sh` builds a test version of the Android app and needs the Android SDK. CI also runs the app in an Android emulator and in the browser engine that iPhones use.
+`python3 phone/build.py dist` builds the web app without a server. Any web server with HTTPS can deliver it. `sh android/build.sh` builds a test version of the native app and needs the SDK for it. CI also runs the app in an emulator and in a second browser engine.
 
 ## License
 
-[AGPL-3.0](LICENSE). You may use, change and share the app for free. If you share a changed version or run one for others, its source code must be open under the same license. The digits come from the Inter typeface, under the [SIL Open Font License](app/digits-license.txt).
+Copyright (C) 2026 maxmel29, [AGPL-3.0](LICENSE). You may use, change and share the app for free. If you share a changed version or run one for others, its source code must be open under the same license. The digits come from the Inter typeface, under the [SIL Open Font License](app/digits-license.txt).
 
 Names of other products belong to their owners. This project is not connected with them.

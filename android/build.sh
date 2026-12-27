@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds android/build/budget.apk with nothing but the Android SDK (ANDROID_HOME), Java 17+ and Python.
+# Builds android/build/budget.apk with nothing but the SDK in ANDROID_HOME, Java 17+ and Python.
 #   sh android/build.sh 1.2.3    release, signed with KEYSTORE and KEYSTORE_PASSWORD
 #   sh android/build.sh          debug version for tests
 set -eu

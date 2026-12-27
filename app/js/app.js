@@ -58,7 +58,7 @@ function route() {
 }
 
 addEventListener("hashchange", route);
-// Without this, iPhones do not show that a button is pressed.
+// Without this, some phones do not show that a button is pressed.
 addEventListener("touchstart", () => {}, { passive: true });
 document.addEventListener("visibilitychange", () => document.hidden || render());
 // Left open past midnight

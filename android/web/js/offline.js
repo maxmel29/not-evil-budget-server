@@ -1,4 +1,4 @@
-// Shown by the Android app instead of the server's page.
+// Shown by the native app instead of the server's page.
 /* global nativeApp */
 import { preferredLang, setLocale } from "./i18n.js";
 import { $ } from "./util.js";
