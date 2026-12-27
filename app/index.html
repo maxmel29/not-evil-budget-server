@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Not Evil Budget</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Budget" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="icon" href="/icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body>
+    <nav>
+      <a href="#add">Enter</a>
+      <a href="#book">Budget book</a>
+      <a href="#settings">Settings</a>
+    </nav>
+    <p id="offline" class="note down" role="status" hidden>
+      The server cannot be reached. Check your connection to your home network or VPN.
+    </p>
+    <main class="loading">
+      <section id="view-add">
+        <div id="closing" class="panel" hidden>
+          <h3 id="closing-title"></h3>
+          <p id="closing-text" class="dim"></p>
+          <label class="check"><input type="checkbox" id="closing-planned" checked /><span></span></label>
+          <div class="buttons">
+            <button value="carry" class="primary"></button>
+            <button value="save" class="primary"></button>
+            <button value="none">Don’t carry over</button>
+          </div>
+        </div>
+        <div id="wishes-due" class="panel" hidden>
+          <h3>Do you still want it?</h3>
+          <div></div>
+        </div>
+
+        <div class="columns">
+          <div>
+            <div class="panel">
+              <p id="rest-label" class="dim"></p>
+              <h1 id="rest" class="num"></h1>
+              <p id="per-day"></p>
+              <p id="forecast" class="dim"></p>
+              <div id="notes"></div>
+              <p class="row"><span>Emergency fund</span><b id="fund" class="num"></b></p>
+              <div id="fund-bar"></div>
+            </div>
+            <form id="entry" class="panel" autocomplete="off">
+              <div id="kind" class="tabs">
+                <button type="button" value="expense">− Expense</button>
+                <button type="button" value="received">+ Money</button>
+              </div>
+              <label><span id="hint"></span><input name="amount" class="amount" inputmode="decimal" enterkeyhint="done" /></label>
+              <div id="preset-row">
+                <p class="row"><span class="dim">What?</span><a href="#settings/quick-picks">Customise</a></p>
+                <div id="presets" class="buttons"></div>
+              </div>
+              <input name="what" maxlength="100" placeholder="From whom or what for?" aria-label="From whom or what for?" hidden />
+              <select name="day" aria-label="Day"></select>
+              <label hidden>Date<input name="date" type="date" /></label>
+              <button type="button" id="add" class="primary" hidden></button>
+            </form>
+          </div>
+          <div>
+            <div id="targets" class="panel list"></div>
+            <div id="overspent" class="panel"></div>
+            <details id="gaps" class="panel" hidden>
+              <summary id="gaps-title" class="warn"></summary>
+              <div id="gaps-list"></div>
+            </details>
+            <div class="panel">
+              <h3>Wish list</h3>
+              <p class="dim">Seen something online? Add it here instead of buying. You decide after 48 hours.</p>
+              <p id="wishes-skipped" class="up" hidden></p>
+              <div id="wishes-waiting"></div>
+              <form id="wish-form" class="grid" autocomplete="off">
+                <label>What do you want?<input name="name" maxlength="60" placeholder="e.g. headphones" /></label>
+                <label>Amount<input name="amount" inputmode="decimal" /></label>
+                <button class="wide">Remember</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-book" hidden>
+        <div class="toolbar">
+          <div id="modes" class="tabs">
+            <button value="week">Week</button>
+            <button value="month">Month</button>
+            <button value="year">Year</button>
+          </div>
+          <div class="stepper">
+            <button id="previous" aria-label="Back">‹</button>
+            <b id="period"></b>
+            <button id="next" aria-label="Next">›</button>
+          </div>
+        </div>
+        <div class="columns">
+          <div>
+            <div class="panel">
+              <p class="dim">Spent</p>
+              <h1 id="spent" class="num"></h1>
+              <p id="versus-budget" class="num"></p>
+              <div id="chart"></div>
+            </div>
+            <div id="figures" class="panel rows"></div>
+            <div id="closed" class="panel item" hidden></div>
+            <div id="comparison" class="panel rows"></div>
+          </div>
+          <div>
+            <div id="pots-overview" class="panel">
+              <h3>Pots</h3>
+              <div class="list"></div>
+            </div>
+            <div id="categories-overview" class="panel">
+              <h3>Categories</h3>
+              <div class="list"></div>
+            </div>
+            <details id="shops-overview" class="panel">
+              <summary>Where does my money go?</summary>
+              <div class="list"></div>
+            </details>
+            <div class="panel">
+              <div class="row">
+                <h3 id="entries-title"></h3>
+                <button id="show-all" hidden>Show all</button>
+              </div>
+              <input id="search" type="search" placeholder="Search, e.g. bakery" aria-label="Search, e.g. bakery" />
+              <p class="dim">Tap an entry to change it. Swipe right to delete.</p>
+              <div id="entries"></div>
+              <button id="show-more" hidden>Show more</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-settings" hidden>
+        <details class="panel">
+          <summary>Budgets</summary>
+          <p class="dim">Amounts per month.</p>
+          <form id="budget-form" autocomplete="off">
+            <div id="budget-fields" class="grid"></div>
+            <button class="primary">Save</button>
+          </form>
+        </details>
+
+        <details class="panel">
+          <summary>Regular income <b id="income-total" class="num"></b></summary>
+          <p id="income-plan"></p>
+          <div id="income-list"></div>
+          <form id="income-form" class="grid" autocomplete="off">
+            <h4 class="wide">New income</h4>
+            <label class="wide">Name<input name="name" maxlength="100" placeholder="e.g. Salary" /></label>
+            <label>Amount<input name="amount" inputmode="decimal" /></label>
+            <label
+              >How often<select name="every">
+                <option value="1">monthly</option>
+                <option value="3">every 3 months</option>
+                <option value="6">every 6 months</option>
+                <option value="12">yearly</option>
+              </select></label
+            >
+            <button class="primary">Add</button>
+            <button type="reset" hidden>Cancel</button>
+          </form>
+        </details>
+
+        <details class="panel">
+          <summary>Fixed costs <b id="fixed-total" class="num"></b></summary>
+          <p id="fixed-due"></p>
+          <div id="fixed-list"></div>
+          <form id="fixed-form" class="grid" autocomplete="off">
+            <h4 class="wide">New fixed cost</h4>
+            <label class="wide">Name<input name="name" maxlength="100" placeholder="e.g. Rent" /></label>
+            <label>Amount<input name="amount" inputmode="decimal" /></label>
+            <label
+              >How often<select name="every">
+                <option value="1">monthly</option>
+                <option value="3">every 3 months</option>
+                <option value="6">every 6 months</option>
+                <option value="12">yearly</option>
+              </select></label
+            >
+            <label
+              >Payment day<select name="day">
+                <option value="0">Not set</option>
+              </select></label
+            >
+            <label>Cancel by<input name="cancelBy" type="date" /></label>
+            <button class="primary">Add</button>
+            <button type="reset" hidden>Cancel</button>
+          </form>
+          <details>
+            <summary>Add several at once</summary>
+            <label
+              >One line per item: name; amount; how often<textarea
+                id="bulk"
+                rows="4"
+                placeholder="Rent; 650&#10;Phone; 19.90&#10;Insurance; 140; yearly"
+              ></textarea>
+            </label>
+            <button id="bulk-add">Add these lines</button>
+          </details>
+        </details>
+
+        <details class="panel">
+          <summary>Savings goal</summary>
+          <p class="dim">
+            How far do you want to save? One month is your fixed costs plus your budgets, because you still need food and fuel without an
+            income.
+          </p>
+          <form id="savings-form" autocomplete="off">
+            <label class="check"><input type="radio" name="goal" value="3" /><span id="goal-3"></span></label>
+            <label class="check"><input type="radio" name="goal" value="6" /><span id="goal-6"></span></label>
+            <label class="check"><input type="radio" name="goal" value="own" /><span>Own amount</span></label>
+            <label>My goal<input name="goalAmount" inputmode="decimal" /></label>
+            <div class="grid">
+              <label>Savings per month<input name="savings" inputmode="decimal" /></label>
+              <label>Of that, to savings account<input name="fundRate" inputmode="decimal" /></label>
+              <label>Emergency fund now<input name="fund" inputmode="decimal" /></label>
+            </div>
+            <p class="dim">Only the savings account part counts towards the emergency fund. The rest is for ETFs, for example.</p>
+            <p id="goal-status" role="status"></p>
+            <button class="primary">Save</button>
+          </form>
+        </details>
+
+        <details class="panel">
+          <summary>Pots for rare costs</summary>
+          <p class="dim">
+            For costs that do not come every month, such as car service, tyres or transport. They do not count towards the monthly budget.
+          </p>
+          <div id="pot-items"></div>
+          <p id="pot-total"></p>
+          <form id="pot-form" class="grid" autocomplete="off">
+            <h4 class="wide">New pot</h4>
+            <label class="wide">Name<input name="name" maxlength="30" placeholder="e.g. tyres" /></label>
+            <label
+              >Type<select name="kind">
+                <option value="yearly">Yearly budget</option>
+                <option value="goal">Savings goal</option>
+              </select></label
+            >
+            <label>Amount<input name="amount" inputmode="decimal" /></label>
+            <label class="wide" hidden>Needed by<select name="due"></select></label>
+            <p class="wide dim">
+              Yearly budget: how much you may spend in a calendar year. Savings goal: you put money aside until you need it.
+            </p>
+            <button class="primary">Add</button>
+            <button type="reset" hidden>Cancel</button>
+          </form>
+        </details>
+
+        <details class="panel">
+          <summary>Own categories</summary>
+          <p class="dim">
+            Two at most, because many small budgets make it easier to overspend. Best take the money for it from another budget.
+          </p>
+          <div id="category-list"></div>
+          <form id="category-form" class="grid" autocomplete="off">
+            <h4 class="wide">New category</h4>
+            <label>Name<input name="name" maxlength="30" placeholder="e.g. Pet" /></label>
+            <label>Budget per month<input name="budget" inputmode="decimal" /></label>
+            <button class="primary">Add</button>
+            <button type="reset" hidden>Cancel</button>
+          </form>
+        </details>
+
+        <details class="panel" id="quick-picks">
+          <summary>Quick picks</summary>
+          <p class="dim">These buttons appear under “What?” on the first page.</p>
+          <div id="preset-list"></div>
+          <form id="preset-form" class="grid" autocomplete="off">
+            <h4 class="wide">New button</h4>
+            <label>Name<input name="name" maxlength="100" placeholder="e.g. Canteen" /></label>
+            <label>Category<select name="category"></select></label>
+            <button class="primary">Add</button>
+            <button type="reset" hidden>Cancel</button>
+          </form>
+        </details>
+
+        <details class="panel">
+          <summary>Budgets start in</summary>
+          <p class="dim">Earlier months are for reference only, without a budget or month-end closing.</p>
+          <select id="start" aria-label="Budgets start in"></select>
+        </details>
+
+        <details class="panel">
+          <summary>Language and currency</summary>
+          <div class="grid">
+            <label
+              >Language<select id="lang">
+                <option value="de">Deutsch</option>
+                <option value="en">English</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="it">Italiano</option>
+                <option value="pt">Português</option>
+              </select></label
+            >
+            <label>Currency<select id="currency"></select></label>
+          </div>
+          <p class="dim">
+            Both apply to the whole app right away. The currency only changes the symbol, amounts are not converted. Your own words stay as
+            you wrote them.
+          </p>
+        </details>
+
+        <details class="panel">
+          <summary>Back up data</summary>
+          <p class="dim">
+            Everything in one file: entries, income, fixed costs, budgets and settings. Keep it somewhere safe, not only on this device.
+          </p>
+          <p id="server-backup"></p>
+          <p id="last-backup"></p>
+          <div class="buttons">
+            <button id="backup" class="primary">Back up everything</button>
+            <button id="csv">Table as CSV</button>
+            <button id="restore">Restore backup</button>
+          </div>
+          <p class="dim">Restoring only adds what is missing here. Nothing is deleted or overwritten.</p>
+          <input id="restore-file" type="file" accept=".json,application/json" hidden />
+        </details>
+
+        <details class="panel">
+          <summary>How the app works</summary>
+          <div id="help-list"></div>
+          <p><a href="https://github.com/maxmel29/not-evil-budget-server">Source code</a> (AGPL-3.0)</p>
+        </details>
+
+        <details class="panel">
+          <summary>Sign-in</summary>
+          <p class="dim">You stay signed in on this device for six months. Using the app extends that.</p>
+          <div class="buttons">
+            <button id="sign-out">Sign out on this device</button>
+            <button id="wipe" class="danger">Delete all data</button>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <div id="toast" role="status" hidden></div>
+
+    <dialog id="ask" aria-labelledby="ask-title">
+      <form method="dialog">
+        <h3 id="ask-title"></h3>
+        <p id="ask-hint" class="dim"></p>
+        <button autofocus>Cancel</button>
+        <button id="ask-yes" value="yes"></button>
+      </form>
+    </dialog>
+
+    <dialog id="edit">
+      <form method="dialog" autocomplete="off">
+        <h3>Change entry</h3>
+        <label>Amount<input name="amount" class="amount" inputmode="decimal" /></label>
+        <label>What<input name="what" maxlength="100" list="shops" /></label>
+        <datalist id="shops"></datalist>
+        <label data-field>Category<select name="category"></select></label>
+        <div data-field>
+          <label class="check"><input type="radio" name="type" value="spend" /><span>To spend</span></label>
+          <label class="check"><input type="radio" name="type" value="save" /><span>Straight to savings</span></label>
+          <label class="check"><input type="radio" name="type" value="move" /><span>From my account to savings</span></label>
+        </div>
+        <label class="check" data-field><input type="checkbox" name="planned" /><span id="planned-label"></span></label>
+        <label data-field>Pot<select name="pot"></select></label>
+        <label class="check" data-field><input type="checkbox" name="fromMonth" /><span>From this month’s money</span></label>
+        <label>Date<input name="date" type="date" /></label>
+        <p id="edit-status" role="status"></p>
+        <button value="ok" class="primary">Save</button>
+        <div class="buttons">
+          <button value="cancel">Cancel</button>
+          <button value="delete" class="danger">Delete</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="balance" aria-labelledby="balance-title">
+      <form method="dialog" autocomplete="off">
+        <h3 id="balance-title"></h3>
+        <p id="balance-hint" class="dim"></p>
+        <label>From this budget<select name="from"></select></label>
+        <label>Amount<input name="amount" inputmode="decimal" /></label>
+        <button value="ok" class="primary">Balance</button>
+        <button value="cancel">Cancel</button>
+      </form>
+    </dialog>
+
+    <dialog id="pot-dialog" aria-labelledby="pot-title">
+      <form method="dialog">
+        <h3 id="pot-title"></h3>
+        <div id="pot-source">
+          <label class="check"
+            ><input type="radio" name="source" value="potExtra" checked /><span
+              >Extra money<small>For example a holiday bonus. What you have left stays the same.</small></span
+            ></label
+          >
+          <label class="check"
+            ><input type="radio" name="source" value="potMonth" /><span
+              >From this month’s money<small>What you have left this month gets smaller.</small></span
+            ></label
+          >
+        </div>
+        <div id="pot-list" class="list"></div>
+        <button value="cancel">Cancel</button>
+      </form>
+    </dialog>
+
+    <dialog id="impulse" aria-labelledby="impulse-title">
+      <form method="dialog">
+        <h3 id="impulse-title"></h3>
+        <p>Do you really need it, or is it an impulse? Sleep on it for a night.</p>
+        <button value="skip" class="primary">Don’t buy it</button>
+        <button value="wait">Wait 48 hours</button>
+        <button value="buy">Already bought, add it</button>
+      </form>
+    </dialog>
+
+    <dialog id="wipe-dialog" aria-labelledby="wipe-title">
+      <form method="dialog" autocomplete="off">
+        <h3 id="wipe-title">Really delete everything?</h3>
+        <p id="wipe-text"></p>
+        <p class="dim">Backups on the server and on your devices stay. You delete those yourself.</p>
+        <button value="backup">Back up first</button>
+        <label
+          ><span id="wipe-label"></span><input id="wipe-word" autocapitalize="characters" autocorrect="off" spellcheck="false"
+        /></label>
+        <button id="wipe-ok" value="delete" class="danger">Delete for good</button>
+        <button value="cancel">Cancel</button>
+      </form>
+    </dialog>
+  </body>
+</html>

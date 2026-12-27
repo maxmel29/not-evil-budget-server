@@ -1,0 +1,150 @@
+// The app on a phone with invented data: first start, restore, sync, backup, crash. Run: node tests/e2e.cjs
+const { devices } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+const { day, run, same } = require("./browser.cjs");
+
+const { defaultBrowserType: _, ...phone } = devices["iPhone 13"];
+
+run(8127, phone, async ({ page, context, url, tmp, errors, open, docs, toast, setPassword, startServer, killServer }) => {
+  const post = (path, body, headers = { "X-Budget-App": "1" }) =>
+    fetch(url + path, { method: "POST", headers, body: JSON.stringify(body) }).then((r) => r.status);
+  const wake = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  const lists = async () => Object.keys(await docs()).filter((k) => k.startsWith("lists/")).length;
+  const rest = (p = page) => p.textContent("#rest");
+  const restore = async (file) => {
+    await page.setInputFiles("#restore-file", file);
+    await page.click("#ask-yes");
+    await toast("restored");
+  };
+
+  same((await fetch(`${url}/api/data`)).status, 401, "data needs sign-in");
+  same((await fetch(url, { redirect: "manual" })).status, 303, "app page redirects to sign-in");
+  same(await post("/api/setup", { password: "test-password" }, {}), 403, "other sites cannot set the password");
+  await setPassword();
+  same((await page.textContent("#rest-label")).startsWith("Left in"), true, "app starts empty and in English");
+
+  const month = day(0).slice(0, 7);
+  const categories = ["groceries", "shopping", "other"];
+  const expenses = Array.from({ length: 440 }, (_, i) => ({
+    id: `t${i}`,
+    date: day(Math.floor(i * 0.75)),
+    amount: 5 + (i % 7),
+    category: categories[i % 3],
+    what: `Shop ${i % 9}`,
+    created: i,
+  }));
+  const backup = {
+    app: "not-evil-budget",
+    version: 1,
+    date: day(0),
+    expenses,
+    received: [{ id: "g1", date: day(0), amount: 11, type: "spend", what: "Test", created: 1 }],
+    fixed: [{ id: "f1", name: "Rent", amount: 777, every: 1 }],
+    income: [{ id: "i1", name: "Salary", amount: 1999, every: 1 }],
+    settings: {
+      start: month,
+      savings: 100,
+      fund: 222,
+      budgets: { groceries: 1311, eating: 101, shopping: 1301, transport: 91, other: 1302 },
+      pots: [{ id: "pot1", kind: "yearly", name: "Tyres", amount: 111 }],
+    },
+  };
+  const file = path.join(tmp, "backup.json");
+  fs.writeFileSync(file, JSON.stringify(backup));
+  await open("settings");
+  await restore(file);
+  await page.click("#toast button");
+  await page.waitForFunction(async () => Object.keys((await (await fetch("/api/data")).json()).docs).length === 1);
+  same(await lists(), 0, "undo a restore");
+  await open("settings");
+  await restore(file);
+  const { id, ...first } = expenses[0];
+  same([await lists(), (await docs())[`lists/expenses/${id}`]], [443, first], "restore all entries unchanged");
+
+  await open();
+  const spent = expenses.filter((e) => e.date.startsWith(month)).reduce((n, e) => n + e.amount, 0);
+  const before = await rest();
+  same(Number(before.replace(/[^\d-]/g, "")), 4106 + 11 - spent, "left this month");
+  same(await page.isVisible("#closing"), false, "months before the start month are not closed");
+  const add = async (amount, category, p = page) => {
+    await p.fill("#entry [name=amount]", amount);
+    await p.click(`#targets [value=${category}]`);
+    await p.locator("#toast", { hasText: "added" }).waitFor();
+  };
+  await add("12.50", "eating");
+  const after = await rest();
+  await page.click("#toast button");
+  await page.waitForFunction((text) => document.getElementById("rest").textContent === text, before);
+  same(after === before, false, "add and undo");
+  await add("12.50", "eating");
+
+  const second = await context.newPage();
+  await open("add", second);
+  await add("3", "transport", second);
+  const other = await rest(second);
+  await second.close();
+  await wake();
+  await page.waitForFunction((text) => document.getElementById("rest").textContent === text, other);
+  same(await rest(), other, "second device in sync");
+
+  await open("book");
+  await page.click(".entry");
+  await page.fill("#edit [name=amount]", "4");
+  await page.click("#edit [value=ok]");
+  await toast("Changed");
+  const box = await page.locator(".entry").first().boundingBox();
+  await page.mouse.move(box.x + 40, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 180, box.y + 22, { steps: 5 });
+  await page.mouse.up();
+  await page.click("#ask-yes");
+  await toast("deleted");
+  await page.click("#toast button");
+  await page.waitForTimeout(300);
+  same(await lists(), 445, "edit, swipe to delete and undo");
+
+  await open("settings");
+  await page.evaluate(() => (navigator.canShare = undefined));
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#backup")]);
+  const exported = JSON.parse(fs.readFileSync(await download.path()));
+  same(exported.expenses.length, 442, "back up everything");
+  await toast("Backup saved");
+  const [csv] = await Promise.all([page.waitForEvent("download"), page.click("#csv")]);
+  const table = fs.readFileSync(await csv.path(), "utf8").split("\r\n");
+  same([table.length, table[0]], [444, '\ufeff"Date";"Type";"Category";"What";"Amount";"Pot"'], "CSV table");
+
+  killServer();
+  await page.waitForTimeout(200);
+  await wake();
+  await page.waitForSelector("#offline", { state: "visible" });
+  errors.length = 0;
+  await startServer();
+  await wake();
+  await page.waitForSelector("#offline", { state: "hidden" });
+  same(await lists(), 445, "nothing lost after a crash");
+
+  const folder = path.join(tmp, "data", "backups");
+  await page.waitForTimeout(300);
+  const automatic = path.join(folder, fs.readdirSync(folder)[0]);
+  const sorted = (file) => file.expenses.map((e) => JSON.stringify(Object.entries(e).sort())).sort();
+  same(sorted(JSON.parse(fs.readFileSync(automatic))), sorted(exported), "server backup equals app backup");
+
+  await page.click("#wipe");
+  await page.fill("#wipe-word", "DELETE");
+  await page.click("#wipe-ok");
+  await toast("deleted");
+  same(await docs(), {}, "delete everything");
+  await open("settings");
+  await restore(automatic);
+  same(await lists(), 445, "restore from the server backup");
+
+  await open("settings");
+  await page.click("#sign-out");
+  await page.waitForURL("**/login");
+  const codes = [];
+  for (let i = 0; i < 6; i++) codes.push(await post("/api/login", { password: "wrong" }));
+  same(codes, [401, 401, 401, 401, 401, 429], "locked after 5 wrong passwords");
+  same((await fetch(`${url}/..%2fserver.py`)).status, 401, "no access to other files");
+  same(errors, [], "no browser errors");
+});

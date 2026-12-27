@@ -1,0 +1,19 @@
+services:
+  budget:
+    image: ghcr.io/maxmel29/not-evil-budget-server:latest
+    container_name: not-evil-budget
+    restart: unless-stopped
+    ports:
+      - "8344:8344" # with HTTPS in front: "127.0.0.1:8344:8344"
+    environment:
+      PUID: 1000 # owner of the data folder, on TrueNAS 568
+      PGID: 1000
+      TZ: Etc/UTC
+    volumes:
+      - ./data:/data # on TrueNAS for example /mnt/tank/configs/not-evil-budget:/data
+    read_only: true
+    mem_limit: 256m
+    pids_limit: 100
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID] # only to prepare the data folder at start
+    security_opt: ["no-new-privileges:true"]

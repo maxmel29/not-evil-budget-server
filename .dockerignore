@@ -1,0 +1,7 @@
+data
+.git
+.github
+__pycache__
+tests
+docs
+node_modules

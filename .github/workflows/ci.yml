@@ -1,0 +1,52 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Lint
+        run: |
+          pip install ruff
+          ruff check --select E,F,B,SIM,UP --line-length 140 server.py bank_csv.py tests
+      - name: Server and translation tests
+        run: |
+          python3 -m unittest discover tests
+          node tests/i18n.cjs
+      - name: Browser tests
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/e2e.cjs
+          node tests/flows.cjs
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and start
+        run: |
+          docker build -t ghcr.io/maxmel29/not-evil-budget-server:latest .
+          docker compose up -d
+          for i in $(seq 20); do curl -fs http://127.0.0.1:8344/healthz && exit 0; sleep 1; done
+          docker compose logs; exit 1
+      - name: Does not keep root
+        run: |
+          docker exec not-evil-budget grep -E "^Uid:\s+1000\s+1000\s+1000" /proc/1/status
+          test "$(sudo stat -c %u data)" = 1000
+      - name: Stops cleanly
+        run: |
+          docker stop not-evil-budget
+          test "$(docker inspect not-evil-budget --format '{{.State.ExitCode}}')" = 0
