@@ -5,15 +5,12 @@ export const cents = (n) => Math.round(n * 100) / 100;
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const hasIban = (s) => /\b[A-Z]{2}\d{2}(\s?[A-Z0-9]{4}){3,}/i.test(s);
 
-// The last dot or comma is the decimal separator if at most two digits follow: 1.234,50 and 1,234.50 both work.
+// Text around the number is fine: "€ 12.50", "Fr. 5". So are 1.234,50 and 1,234.50. Not one number: 10+5, 1,2,3.
+const AMOUNT = /^(?:[^\d-]*\p{L}\.?|[^\d.,-]*)([1-9]\d{0,2}(?:[.,]\d{3})+|\d*)(?:[.,](\d{1,2}))?[^\d-]*$/u;
 export function parseAmount(input) {
-  if (input.includes("-")) return NaN;
-  // Something else between two digits, such as 10+5, is not one number.
-  if (/\d\D*[^\d\s.,'’]\D*\d/.test(input)) return NaN;
-  const s = input.replace(/[^\d.,]/g, "");
-  if (!/\d/.test(s)) return NaN;
-  const [, whole, decimals = ""] = s.match(/^(.*?)(?:[.,](\d{0,2}))?$/);
-  const n = cents(Number(`${whole.replace(/[.,]/g, "")}.${decimals}`));
+  const [, whole, decimals = ""] = input.replace(/[\s'’]/g, "").match(AMOUNT) ?? [];
+  if (!whole && !decimals) return NaN;
+  const n = Number(`${whole.replace(/[.,]/g, "")}.${decimals}`);
   return n < 1e6 ? n : NaN;
 }
 

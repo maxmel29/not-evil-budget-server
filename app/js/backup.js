@@ -36,10 +36,12 @@ $("csv").onclick = once(async () => {
   toast(ok ? t`Backup saved` : t`Backup not saved.`);
 });
 
+const isObject = (x) => typeof x === "object" && x !== null;
 function parseBackup(text) {
   try {
     const data = JSON.parse(text);
-    return data.app === APP && data.version === 1 && LISTS.every((list) => Array.isArray(data[list])) ? data : null;
+    const complete = LISTS.every((list) => Array.isArray(data[list]) && data[list].every(isObject)) && isObject(data.settings);
+    return data.app === APP && data.version === 1 && typeof data.date === "string" && complete ? data : null;
   } catch {
     return null;
   }

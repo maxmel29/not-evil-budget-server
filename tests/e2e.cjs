@@ -47,9 +47,33 @@ run(8127, phone, async ({ page, context, url, tmp, errors, open, docs, toast, se
 
   const typed = await page.evaluate(async () => {
     const { parseAmount } = await import("/js/util.js");
-    return ["10+5", "5*3", "10/2", "1 234,50", "1'234.50", "€ 12.50", "12,50 €", "CHF 7"].map(parseAmount);
+    return ["10+5", "5*3", "10/2", "1 234,50", "1'234.50", "€ 12.50", "12,50 €", "CHF 7", "1,2,3", "12,5,0", "0.125", "12.50 Fr.", "Fr. 12.50", "Fr. 5", ".5", "1.234,5", "1,234,567"].map(parseAmount);
   });
-  same(typed, [null, null, null, 1234.5, 1234.5, 12.5, 12.5, 7], "sums are refused, not read as one number");
+  same(typed, [null, null, null, 1234.5, 1234.5, 12.5, 12.5, 7, null, null, null, 12.5, 12.5, 5, 0.5, 1234.5, null], "sums and unclear numbers are refused");
+
+  await open("settings");
+  await page.fill("#bulk", "Rent; 5\nPhone; 6\nGym; 7");
+  await page.dblclick("#bulk-add");
+  await toast("added");
+  await page.waitForTimeout(200);
+  same(await lists(), 3, "a double click adds several fixed costs only once");
+  await page.evaluate(async () => (await import("/js/store.js")).removeAll());
+  const broken = path.join(tmp, "broken.json");
+  const empty = { app: "not-evil-budget", version: 1, date: "2027-01-01", expenses: [], received: [], fixed: [], income: [], settings: {} };
+  for (const change of [{ expenses: [null] }, { settings: null }, { settings: "x" }, { date: undefined }]) {
+    fs.writeFileSync(broken, JSON.stringify({ ...empty, ...change }));
+    await open("settings");
+    await page.setInputFiles("#restore-file", broken);
+    await toast("not a backup");
+    same(await docs(), {}, `says that a file with ${Object.keys(change)[0]} as ${JSON.stringify(Object.values(change)[0])} is broken`);
+  }
+  await page.evaluate(async () => {
+    const { saveSettings } = await import("/js/store.js");
+    await saveSettings({ budgets: { groceries: 1 }, pots: [{ id: "p", kind: "goal", name: "W".repeat(30), amount: 1 }] });
+  });
+  await open();
+  same(await page.evaluate(() => document.documentElement.scrollWidth), 390, "a long name does not widen the page");
+  await page.evaluate(async () => (await import("/js/store.js")).removeAll());
 
   const month = day(0).slice(0, 7);
   const categories = ["groceries", "shopping", "other"];

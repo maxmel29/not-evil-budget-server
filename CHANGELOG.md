@@ -5,9 +5,12 @@ Versions follow [semantic versioning](https://semver.org).
 ## 1.1.1
 
 - With a server: the first page warns when the last automatic backup failed.
-- An amount such as 10+5 is refused. Before, it was read as 105.
+- Unclear amounts such as 10+5 or 1,2,3 are refused, and 12.50 Fr. is read correctly.
 - After an entry for another day, the next one starts on today again. Before, it silently kept the other day.
 - Categories without a budget are no longer orange when nothing was spent.
+- A double tap at the end of the month no longer settles two months, and "Add several at once" no longer adds twice.
+- A damaged backup file always gets a message.
+- Long names stay inside the page, and lost connections no longer fill the log.
 
 ## 1.1.0
 

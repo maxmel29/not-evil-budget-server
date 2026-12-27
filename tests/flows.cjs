@@ -169,6 +169,8 @@ const { run, runPhone, same } = require("./browser.cjs");
   await click("#closing [value=save]");
   same([...(await both()), await page.isVisible("#closing")], ["€600", "€1,625", false], "rest to savings, balancing ends with the month");
   await click("#toast button");
+  // The buttons ignore a second tap for 0.4 seconds.
+  await page.waitForTimeout(400);
   await page.uncheck("#closing-planned");
   await click("#closing [value=carry]");
   same(await both(), ["€975", "€1,100"], "rest carried into April, planned savings switched off");
@@ -183,5 +185,11 @@ const { run, runPhone, same } = require("./browser.cjs");
   await open("book");
   await click("#previous");
   same((await text("#versus-budget")).startsWith("€300.00 under"), true, "March in the budget book");
+  // Two months are open. The second tap of a double tap must not settle the next one.
+  await at("2027-06-02");
+  await open();
+  await page.dblclick("#closing [value=none]", { delay: 20 });
+  await settle();
+  same(Object.keys((await docs()).settings.closed), ["2027-03", "2027-04"], "a double tap settles one month only");
   same(errors, [], "no browser errors");
 });

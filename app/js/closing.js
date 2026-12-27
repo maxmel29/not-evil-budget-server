@@ -34,6 +34,8 @@ $("closing").onclick = once(async (e) => {
       t`Undo`,
       () => saveSettings({ closed: closed ?? null }),
     ]);
+  // The next month may appear under the finger. once() ignores the second tap of a double tap until this is over.
+  await new Promise((done) => setTimeout(done, 400));
 });
 
 export async function reopenMonth(month) {

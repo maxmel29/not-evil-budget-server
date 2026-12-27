@@ -7,6 +7,7 @@ import os
 import re
 import signal
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -127,6 +128,14 @@ class Http(unittest.TestCase):
             self.assertLess(int(re.search(r"Threads:\t(\d+)", status.read_text())[1]), 80)
         for s in idle:
             s.close()
+
+    def test_lost_connection_is_no_error_in_the_log(self):
+        with socket.create_connection(("127.0.0.1", self.port)) as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            s.sendall(b"GET /healthz HTTP/1.1\r\nHost: a\r\n\r\n" * 200)
+        time.sleep(0.3)
+        self.log.seek(0)
+        self.assertNotIn("Traceback", self.log.read())
 
     def test_no_second_request_inside_the_first(self):
         inner = b"GET /healthz HTTP/1.1\r\nHost: a\r\n\r\n"

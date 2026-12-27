@@ -1,7 +1,7 @@
 import { t, tr, money, euros, amountInput, currencyOptions, currency, lang, formatDate, monthLabel } from "./i18n.js";
 import { state, save, saveSettings, remove } from "./store.js";
 import { signOut } from "./backend.js";
-import { confirmDelete, drawRows, editForm, onSubmit, options, rejectIban, toast } from "./ui.js";
+import { confirmDelete, drawRows, editForm, once, onSubmit, options, rejectIban, toast } from "./ui.js";
 import { $, addMonths, daysIn, esc, monthRange, newId, parseAmount, sum, thisMonth, today } from "./util.js";
 import * as b from "./budget.js";
 import { potSummary } from "./pots.js";
@@ -112,7 +112,7 @@ const incomeForm = amountList("income");
 const fixedForm = amountList("fixed");
 fixedForm.fields.day.insertAdjacentHTML("beforeend", options(Array.from({ length: 31 }, (_, i) => [i + 1, i + 1])));
 
-$("bulk-add").onclick = async () => {
+$("bulk-add").onclick = once(async () => {
   const rejected = [];
   let added = 0;
   for (const line of $("bulk")
@@ -126,7 +126,7 @@ $("bulk-add").onclick = async () => {
   }
   $("bulk").value = rejected.join("\n");
   toast(t`${added} added.` + (rejected.length ? t` ${rejected.length} not recognized, still in the field.` : ""));
-};
+});
 
 const budgetForm = $("budget-form");
 function renderBudgets() {
