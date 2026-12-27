@@ -58,10 +58,11 @@ function renderSummary() {
   const left = b.daysLeft();
   const budget = b.totalBudget();
   const carried = b.carriedInto(month);
+  const spent = b.total(b.budgeted(b.inMonth(state.expenses, month)));
 
-  $("rest-label").textContent = t`Left in ${monthName(month)}`;
-  $("rest").textContent = euros(rest);
-  $("rest").classList.toggle("down", rest < 0);
+  $("rest-label").textContent = budget ? t`Left in ${monthName(month)}` : t`Spent in ${monthName(month)}`;
+  $("rest").textContent = euros(budget ? rest : spent);
+  $("rest").classList.toggle("down", budget > 0 && rest < 0);
 
   let perDay;
   if (!budget) perDay = t`Enter your budgets in the settings, then you will see here what is left.`;
@@ -70,7 +71,6 @@ function renderSummary() {
   if (carried) perDay += t`, including ${money(carried)} from ${monthName(addMonths(month, -1))}`;
   $("per-day").textContent = perDay;
 
-  const spent = b.total(b.budgeted(b.inMonth(state.expenses, month)));
   const forecast = rest + spent - (spent / day) * daysIn(month);
   $("forecast").hidden = !budget || day < 5 || left <= 7;
   $("forecast").textContent =
@@ -148,13 +148,14 @@ const leftText = (left) => (left < 0 ? t`${money(-left)} over` : t`${money(left)
 
 function expenseTargets(selected) {
   const month = thisMonth();
+  const planned = b.totalBudget() > 0;
   const rows = b.categories().map((c) => {
     const budget = b.budgetOf(month, c);
     const left = b.leftIn(c);
-    const cls = tone(budget - left, budget);
+    const cls = planned ? tone(budget - left, budget) : "";
     return `<button type="button" class="target ${c === selected ? "selected" : ""}" value="${esc(c)}">
-      <span>${esc(b.categoryName(c))}</span><b class="num ${cls}">${leftText(left)}</b>
-      ${bar(budget > 0 ? (budget - left) / budget : left ? 1 : 0, cls)}</button>`;
+      <span>${esc(b.categoryName(c))}</span><b class="num ${cls}">${planned ? leftText(left) : money(-left)}</b>
+      ${bar(budget > 0 ? (budget - left) / budget : planned && left ? 1 : 0, cls)}</button>`;
   });
 
   const yearly = b.openPots("yearly").map((p) => b.potStatus(p));
@@ -254,7 +255,7 @@ async function addExpense(category) {
   let text = t`${money(amount)} added to ${b.categoryName(category)}`;
   const left = b.budgetOf(month, category) - b.spentOn(b.inMonth(state.expenses, month), category);
   if (category === b.YEARLY) text += t`. Doesn’t count towards the monthly budget.`;
-  else if (amount > 0 && left < 0) text += t`. ${money(-left)} over budget!`;
+  else if (amount > 0 && left < 0 && b.totalBudget(month)) text += t`. ${money(-left)} over budget!`;
   if (pot) text += ` ${potText(pot, date)}`;
   const actions = [[t`Undo`, () => remove("expenses", id)]];
   if (!what) actions.push([t`Where was it?`, () => editEntry("expenses", id, "what")]);
@@ -263,7 +264,7 @@ async function addExpense(category) {
 
 async function stillBuy(amount) {
   const left = b.leftIn("shopping") - amount;
-  if (left >= b.budgetOf(thisMonth(), "shopping") * 0.2) return true;
+  if (!b.totalBudget() || left >= b.budgetOf(thisMonth(), "shopping") * 0.2) return true;
   $("impulse-title").textContent =
     left < 0 ? t`This puts you ${money(-left)} over your online budget` : t`Only ${money(left)} would be left for online shopping`;
   const answer = await openDialog($("impulse"));

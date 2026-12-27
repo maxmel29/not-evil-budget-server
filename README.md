@@ -79,7 +79,7 @@ Plain HTTP is not encrypted, so others in the same network could read your passw
 - **VPN:** many VPN tools can put HTTPS in front of a local port. Point it to `http://127.0.0.1:8344`. Only your own devices can reach the app then.
 - **Reverse proxy:** forward to `127.0.0.1:8344` and send the header `X-Forwarded-Proto: https`, so the session cookie is marked as secure. Some proxies send it on their own.
 
-To put the app on your home screen, open it in the phone's browser and choose "Add to Home Screen".
+To put the app on your home screen, open it in the phone's browser and choose "Add to Home Screen". On an iPhone, not every browser offers this. Safari does.
 
 Do not expose the app to the public internet. It is made for a home network or VPN.
 
@@ -90,7 +90,7 @@ The app is the same, but there is no server and no password. Your data is only o
 ### iPhone, Android and other devices
 
 1. Open **https://maxmel29.github.io/not-evil-budget-server/** in the browser.
-2. Tap the share button or the menu of the browser and choose "Add to Home Screen".
+2. Tap the share button or the menu of the browser and choose "Add to Home Screen". On an iPhone, not every browser offers this. Safari does.
 3. Open the app from the home screen. From then on it works offline and updates itself.
 
 The page is only the app. It has no database, and your entries never leave the device. Do not enter anything in the browser tab: iPhones delete the data of a tab after 7 days without use, so there the app only opens from the home screen.

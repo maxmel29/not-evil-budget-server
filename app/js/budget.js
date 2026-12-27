@@ -66,7 +66,7 @@ export const budgetOf = (month, category) =>
       sum(movesIn(month), (m) => (m.to === category ? m.amount : m.from === category ? -m.amount : 0)),
   );
 export const leftIn = (category) => cents(budgetOf(thisMonth(), category) - spentOn(inMonth(state.expenses, thisMonth()), category));
-export const overspent = () => categories().filter((c) => leftIn(c) < 0);
+export const overspent = () => (totalBudget() ? categories().filter((c) => leftIn(c) < 0) : []);
 
 export const firstMonth = () => state.expenses.reduce((min, e) => (e.date < min ? e.date : min), today()).slice(0, 7);
 export const startMonth = () => {
@@ -104,7 +104,10 @@ export const fund = () => (state.settings.fund ?? 0) + saved();
 export const livingCosts = () => monthlyFixed() + totalBudget();
 export const goal = () => state.settings.goal?.amount ?? (state.settings.goal?.months ?? 3) * livingCosts();
 
-export const monthToClose = () => monthRange(startMonth(), addMonths(thisMonth(), -1)).find((month) => !state.settings.closed?.[month]);
+// Without a budget there is nothing to settle, only money to put aside.
+const canClose = (month) => totalBudget(month) > 0 || restOf(month) > 0 || plannedSaving(month) > 0;
+export const monthToClose = () =>
+  monthRange(startMonth(), addMonths(thisMonth(), -1)).find((month) => !state.settings.closed?.[month] && canClose(month));
 
 // Past months keep the budgets they had, so later changes to the settings do not rewrite them.
 export function missingSnapshots() {

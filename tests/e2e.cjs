@@ -21,7 +21,7 @@ run(8127, phone, async ({ page, context, url, tmp, errors, open, docs, toast, se
   same((await fetch(url, { redirect: "manual" })).status, 303, "app page redirects to sign-in");
   same(await post("/api/setup", { password: "test-password" }, {}), 403, "other sites cannot set the password");
   await setPassword();
-  same((await page.textContent("#rest-label")).startsWith("Left in"), true, "app starts empty and in English");
+  same((await page.textContent("#rest-label")).startsWith("Spent in"), true, "app starts empty and in English");
   same(await page.evaluate(() => document.fonts.check("15px digits", "0")), true, "font with the slashed zero is loaded");
   const written = await page.evaluate(async () => {
     const { money, amountInput, setLocale } = await import("/js/i18n.js");

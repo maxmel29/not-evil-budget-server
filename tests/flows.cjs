@@ -40,7 +40,26 @@ const { run, runPhone, same } = require("./browser.cjs");
     ["2027-02-26"],
     "new user can add an expense from last month",
   );
+  same(await page.isVisible("#closing"), false, "nothing to settle for a month without budgets");
   await click("#toast button");
+
+  await page.selectOption("[name=day]", "0");
+  await spend(50, "groceries");
+  same(
+    [await text("#rest-label"), await rest(), (await text(target("groceries"))).includes("€50.00"), await text("#hint")],
+    ["Spent in March", "€50", true, "New expense: enter the amount"],
+    "without budgets, the first page shows what was spent",
+  );
+  same(
+    [(await text("#toast")).includes("over"), await page.locator("#view-add .down:visible").count(), await page.isVisible("#overspent")],
+    [false, 0, false],
+    "without budgets, no warning",
+  );
+  await open("book");
+  same([await text("#versus-budget"), await page.locator("#view-book .down:visible").count()], ["No budget set.", 0], "nor in the budget book");
+  await click("#entries .entry");
+  await click("#edit [value=delete]");
+  await click("#ask-yes");
 
   const second = await context.newPage();
   await at("2027-03-03", second);

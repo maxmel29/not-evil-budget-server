@@ -86,14 +86,16 @@ export function renderBook() {
   $("spent").textContent = money(spent);
   $("versus-budget").innerHTML = reference
     ? t`No budget, because the months before ${monthLabel(start)} are for reference only.`
-    : `<span class="${figures.rest < 0 ? "down" : "up"}">${figures.rest < 0 ? t`${money(-figures.rest)} over budget` : t`${money(figures.rest)} under budget`}</span> (${euros(figures.budget)}${mode === "year" ? (months.length === 1 ? t` for 1 month` : t` for ${months.length} months`) : ""})`;
+    : !figures.budgets
+      ? t`No budget set.`
+      : `<span class="${figures.rest < 0 ? "down" : "up"}">${figures.rest < 0 ? t`${money(-figures.rest)} over budget` : t`${money(figures.rest)} under budget`}</span> (${euros(figures.budget)}${mode === "year" ? (months.length === 1 ? t` for 1 month` : t` for ${months.length} months`) : ""})`;
 
   renderChart(counted, first, last);
   renderFigures(figures, reference, months.length, to, month);
   renderClosed(month);
   renderComparison(first, last);
   renderPots(to < today() ? to : today());
-  renderCategories(counted, share, reference, month);
+  renderCategories(counted, share, reference || !figures.budgets, month);
   renderShops(counted);
   renderList(expenses, from, to);
 }
@@ -113,7 +115,7 @@ function renderChart(expenses, first, last) {
         });
   for (const x of buckets) x.amount = b.total(expenses.filter((e) => e.date.startsWith(x.key)));
   const max = Math.max(1, ...buckets.map((x) => x.amount));
-  const over = (x) => mode === "year" && x.key >= b.startMonth() && x.amount > b.totalBudget(x.key);
+  const over = (x) => mode === "year" && x.key >= b.startMonth() && b.totalBudget(x.key) > 0 && x.amount > b.totalBudget(x.key);
   $("chart").innerHTML = buckets
     .map(
       (
@@ -131,7 +133,7 @@ function renderFigures(f, reference, months, to, month) {
   let rows;
   if (mode === "week") {
     const days = to <= today() || reference ? 7 : ((new Date().getDay() + 6) % 7) + 1;
-    rows = row(t`Average per day`, money(f.spent / days)) + (reference ? "" : row(t`Budget per day`, money(f.budget / 7)));
+    rows = row(t`Average per day`, money(f.spent / days)) + (reference || !f.budgets ? "" : row(t`Budget per day`, money(f.budget / 7)));
   } else if (reference) {
     rows = mode === "year" ? row(t`Average per month`, money(f.spent / months)) : row(t`Spending`, `− ${money(f.spent)}`);
   } else {
@@ -146,7 +148,7 @@ function renderFigures(f, reference, months, to, month) {
       f.moved && row(t`Extra to savings`, `− ${money(f.moved)}`),
       f.intoPots && row(t`Put into pots`, `− ${money(f.intoPots)}`),
       row(t`Spending`, `− ${money(f.spent)}`),
-      row(t`Remains`, money(f.rest), f.rest < 0 ? "down" : "up"),
+      f.budgets > 0 && row(t`Remains`, money(f.rest), f.rest < 0 ? "down" : "up"),
     ]
       .filter(Boolean)
       .join("");

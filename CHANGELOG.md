@@ -13,6 +13,7 @@ Versions follow [semantic versioning](https://semver.org).
 - If an answer gets lost on a bad connection, the app asks before it saves the same entry again.
 - Two devices can change the same list at the same time, both changes are kept.
 - Entries load faster over slow connections.
+- Without budgets, the app shows what you have spent, not a warning.
 - Broken values in a backup file are refused.
 - Nothing changes for Docker: same compose file, same data, same address.
 
