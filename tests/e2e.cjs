@@ -23,6 +23,27 @@ run(8127, phone, async ({ page, context, url, tmp, errors, open, docs, toast, se
   await setPassword();
   same((await page.textContent("#rest-label")).startsWith("Left in"), true, "app starts empty and in English");
   same(await page.evaluate(() => document.fonts.check("15px digits", "0")), true, "font with the slashed zero is loaded");
+  const written = await page.evaluate(async () => {
+    const { money, amountInput, setLocale } = await import("/js/i18n.js");
+    const { parseAmount } = await import("/js/util.js");
+    const found = {};
+    for (const lang of ["de", "es", "fr", "it", "pt", "en"]) {
+      await setLocale(lang);
+      const texts = [money(12345.6), amountInput(12345.6)];
+      found[lang] = [...texts.map((s) => s.replace(/\s/g, " ")), ...texts.map(parseAmount)];
+    }
+    return found;
+  });
+  const numbers = [12345.6, 12345.6];
+  const want = {
+    de: ["12.345,60 €", "12345,60", ...numbers],
+    es: ["12.345,60 €", "12345,60", ...numbers],
+    fr: ["12 345,60 €", "12345,60", ...numbers],
+    it: ["12.345,60 €", "12345,60", ...numbers],
+    pt: ["12 345,60 €", "12345,60", ...numbers],
+    en: ["€12,345.60", "12345.60", ...numbers],
+  };
+  same(written, want, "amounts are written and read as in each language");
 
   const month = day(0).slice(0, 7);
   const categories = ["groceries", "shopping", "other"];

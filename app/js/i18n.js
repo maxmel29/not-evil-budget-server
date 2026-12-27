@@ -51,7 +51,10 @@ export const money = (n, digits = 2) =>
     maximumFractionDigits: digits,
   }).format(n || 0);
 export const euros = (n) => money(n, 0);
-export const amountInput = (n) => (lang === "en" ? String(n) : String(n).replace(".", ","));
+export function amountInput(n) {
+  const text = Number.isInteger(n) ? String(n) : n.toFixed(2);
+  return lang === "en" ? text : text.replace(".", ",");
+}
 export const currencyOptions = () => {
   const names = new Intl.DisplayNames(LOCALES[lang], { type: "currency" });
   return CURRENCIES.map((c) => `<option value="${c}">${c} – ${esc(names.of(c))}</option>`).join("");
