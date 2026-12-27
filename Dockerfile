@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM python:3.15-slim
 LABEL org.opencontainers.image.source="https://github.com/maxmel29/not-evil-budget-server" org.opencontainers.image.licenses="AGPL-3.0-only"
 WORKDIR /srv
 COPY server.py bank_csv.py LICENSE ./
