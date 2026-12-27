@@ -183,5 +183,11 @@ const { run, runPhone, same } = require("./browser.cjs");
   await open("book");
   await click("#previous");
   same((await text("#versus-budget")).startsWith("€300.00 under"), true, "March in the budget book");
+  // Two months are open. The second tap of a double tap must not settle the next one.
+  await at("2027-06-02");
+  await open();
+  await page.dblclick("#closing [value=none]", { delay: 20 });
+  await settle();
+  same(Object.keys((await docs()).settings.closed), ["2027-03", "2027-04"], "a double tap settles one month only");
   same(errors, [], "no browser errors");
 });

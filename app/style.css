@@ -420,6 +420,9 @@ details .item details,
 .target + .target {
   border-top: 1px solid var(--line);
 }
+.target > * {
+  overflow-wrap: anywhere;
+}
 .target b {
   font-weight: 600;
 }

@@ -538,6 +538,10 @@ class Server(ThreadingHTTPServer):
         self.connections.pop(request, None)
         super().shutdown_request(request)
 
+    def handle_error(self, request, client_address):
+        """Phones drop connections all the time. Other errors do not get here, see Handler.handle_request."""
+        log.debug("connection to %s lost: %r", client_address[0], sys.exc_info()[1])
+
 
 def prepare_data():
     """Started as root, as in the container: hands the data to PUID and PGID, then gives up root for good."""
