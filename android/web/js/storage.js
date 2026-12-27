@@ -1,4 +1,4 @@
-// The data as documents by path in the database of the Android app, see Storage.java.
+// The data as documents by path in the database of the native app, see Storage.java.
 /* global nativeStorage */
 let rev = 0;
 const docs = () => JSON.parse(nativeStorage.read());

@@ -1,4 +1,4 @@
-// The Android app in an emulator: storage, file dialogs, offline, connection to a server, update.
+// The native app in an emulator: storage, file dialogs, offline, connection to a server, update.
 // Needs android/build/budget.apk and a running emulator. See emulator.sh.
 const { _android } = require("playwright");
 const { execFileSync, spawn } = require("child_process");
@@ -136,7 +136,7 @@ async function main() {
   await toast("Backup not saved");
   same(true, true, "cancelled backup is reported");
 
-  // With little memory, Android stops the app while the file dialog is open.
+  // With little memory, the system stops the app while the file dialog is open.
   shell("settings", "put", "global", "always_finish_activities", "1");
   const earlier = saved();
   await go("settings");

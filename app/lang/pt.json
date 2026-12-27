@@ -382,7 +382,7 @@
   "In the browser, this device deletes your data after 7 days without use. On the home screen it stays.": "No navegador, este dispositivo apaga os teus dados após 7 dias sem uso. No ecrã principal ficam guardados.",
   "Tap the share button of your browser.": "Toca no botão de partilha do navegador.",
   "Choose “Add to Home Screen”.": "Escolhe “Adicionar ao ecrã principal”.",
-  "Is the entry missing? Then open this page in Safari.": "A opção não aparece? Então abre esta página no Safari.",
+  "Is the entry missing? Then open this page in the browser that came with your phone.": "A opção não aparece? Então abre esta página no navegador que veio com o telemóvel.",
   "Open the app from there. It also works offline.": "Abre a app a partir daí. Também funciona offline.",
   "The last automatic backup failed. Check on the server if the disk is full or the backups folder is not writable.": "A última cópia de segurança automática falhou. Verifica no servidor se o disco está cheio ou se não é possível escrever na pasta backups.",
   "Time for a backup. Your data is only on this phone.": "Está na hora de fazer uma cópia. Os teus dados estão só neste telemóvel.",

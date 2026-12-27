@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts an Android emulator without a window and runs tests/android.cjs in it. Made for the CI machine.
+# Starts an emulator without a window and runs tests/android.cjs in it. Made for the CI machine.
 set -eu
 image="system-images;android-${API:-35};google_apis;x86_64"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
