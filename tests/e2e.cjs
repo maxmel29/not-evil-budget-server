@@ -1,10 +1,9 @@
 // The app on a phone with invented data: first start, restore, sync, backup, crash. Run: node tests/e2e.cjs
-const { devices } = require("playwright");
 const fs = require("fs");
 const path = require("path");
 const { day, run, same } = require("./browser.cjs");
 
-const { defaultBrowserType: _, ...phone } = devices["iPhone 13"];
+const phone = { viewport: { width: 390, height: 664 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 
 run(8127, phone, async ({ page, context, url, tmp, errors, open, docs, toast, setPassword, startServer, killServer }) => {
   const post = (path, body, headers = { "X-Budget-App": "1" }) =>

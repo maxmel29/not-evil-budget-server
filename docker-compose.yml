@@ -6,11 +6,11 @@ services:
     ports:
       - "8344:8344" # with HTTPS in front: "127.0.0.1:8344:8344"
     environment:
-      PUID: 1000 # owner of the data folder, on TrueNAS 568
+      PUID: 1000 # owner of the data folder, shown by the command id
       PGID: 1000
       TZ: Etc/UTC
     volumes:
-      - ./data:/data # on TrueNAS for example /mnt/tank/configs/not-evil-budget:/data
+      - ./data:/data # or a full path such as /srv/budget:/data
     read_only: true
     mem_limit: 256m
     pids_limit: 100

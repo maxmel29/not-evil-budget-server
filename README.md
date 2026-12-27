@@ -24,7 +24,7 @@ It needs only Python and SQLite. There are no third-party packages, and the app 
 
 ## Install with Docker
 
-Save this as `docker-compose.yml`, or paste it as a new stack into Dockge or Portainer:
+Save this as `docker-compose.yml`, or paste it as a new stack into your container manager:
 
 ```yaml
 services:
@@ -35,11 +35,11 @@ services:
     ports:
       - "8344:8344" # with HTTPS in front: "127.0.0.1:8344:8344"
     environment:
-      PUID: 1000 # owner of the data folder, on TrueNAS 568
+      PUID: 1000 # owner of the data folder, shown by the command id
       PGID: 1000
       TZ: Etc/UTC
     volumes:
-      - ./data:/data # on TrueNAS for example /mnt/tank/configs/not-evil-budget:/data
+      - ./data:/data # or a full path such as /srv/budget:/data
     read_only: true
     mem_limit: 256m
     pids_limit: 100
@@ -54,10 +54,10 @@ Start it, then open `http://<server-ip>:8344`:
 docker compose up -d
 ```
 
-The image is built for 64-bit PCs and 64-bit ARM boards such as the Raspberry Pi 4 and 5. The app creates the data folder and sets its owner on its own.
+The image is built for 64-bit PCs and 64-bit ARM boards. The app creates the data folder and sets its owner on its own.
 
-- **Synology:** create a project in Container Manager and paste the file. Create the `data` folder first, and set `PUID` and `PGID` to the numbers that `id` shows for your user.
-- **Proxmox:** run Docker in a virtual machine, as Proxmox recommends, and install the app there.
+- **NAS:** create the `data` folder first, and set `PUID` and `PGID` to the numbers that `id` shows for your user.
+- **Virtualization host:** run Docker in a virtual machine and install the app there.
 
 **Set your password right away.** Until then, anyone who can reach the app can set it. Do it in the browser, or on the server:
 
@@ -69,18 +69,10 @@ docker compose exec budget python server.py password
 
 Open the same address on your phone, for example `http://192.168.1.20:8344`. `hostname -I` on the server shows its address. This works for every device in your home network.
 
-Plain HTTP is not encrypted, so others in the same network could read your password. Docker also opens the port past `ufw` rules. If you share your network, change the port line to `"127.0.0.1:8344:8344"` and put something with HTTPS in front:
+Plain HTTP is not encrypted, so others in the same network could read your password. Docker can also open the port past the firewall rules of the server. If you share your network, change the port line to `"127.0.0.1:8344:8344"` and put something with HTTPS in front:
 
-**Tailscale** (only your own devices can reach it):
-
-```sh
-sudo tailscale serve --bg --https=8443 http://127.0.0.1:8344
-tailscale serve status
-```
-
-Then open `https://<your-server>.<your-tailnet>.ts.net:8443`. If you already use `tailscale serve`, check the status first and choose a free port.
-
-**Reverse proxy** (Caddy, nginx, Traefik): forward to `127.0.0.1:8344` and send the header `X-Forwarded-Proto: https`, so the session cookie is marked as secure. Caddy and Traefik send it on their own.
+- **VPN:** many VPN tools can put HTTPS in front of a local port. Point it to `http://127.0.0.1:8344`. Only your own devices can reach the app then.
+- **Reverse proxy:** forward to `127.0.0.1:8344` and send the header `X-Forwarded-Proto: https`, so the session cookie is marked as secure. Some proxies send it on their own.
 
 To put the app on your home screen, open it in the phone's browser and choose "Add to Home Screen".
 
@@ -177,3 +169,5 @@ node tests/flows.cjs
 ## License
 
 [AGPL-3.0](LICENSE). You may use, change and share the app for free. If you share a changed version or run one for others, its source code must be open under the same license.
+
+Names of other products belong to their owners. This project is not connected with them.

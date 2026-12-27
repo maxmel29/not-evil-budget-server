@@ -118,7 +118,7 @@ textarea {
   border-radius: 4px;
   background: var(--field);
   color: inherit;
-  /* iOS zooms into fields with a smaller font. */
+  /* Some phones zoom into fields with a smaller font. */
   font:
     16px/1.4 system-ui,
     sans-serif;
