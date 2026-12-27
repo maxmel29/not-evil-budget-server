@@ -11,9 +11,9 @@ Bug reports, translations and small improvements are welcome. For a new feature,
 ## Release
 
 1. Update [CHANGELOG.md](CHANGELOG.md).
-2. Create a release with a new tag such as `v1.1.0`. The Docker image, the web app and the Android app are built from it.
+2. Create a release with a new tag such as `v1.1.0`. The Docker image and the web app are built from it.
 
-The Android app is signed with a key that must stay the same forever. Without it, nobody can install an update over their app. Create it once, keep a copy of the file and the password in a safe place, and never commit it:
+The Android app is not released yet. It is built too as soon as there is a key to sign it. That key must stay the same forever. Without it, nobody can install an update over their app. Create it once, keep a copy of the file and the password in a safe place, and never commit it:
 
 ```sh
 keytool -genkeypair -keystore budget-key.p12 -alias budget -dname "CN=Not Evil Budget" -keyalg RSA -keysize 4096 -validity 36500

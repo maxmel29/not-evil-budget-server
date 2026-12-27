@@ -4,8 +4,7 @@ Versions follow [semantic versioning](https://semver.org).
 
 ## 1.1.0
 
-- New: use the app without a server, as an Android app or as a web app on the home screen. The data stays on the phone.
-- New: the Android app can connect to your own server.
+- New: use the app without a server, as a web app on the home screen. The data stays on the phone.
 - Buttons are a little larger and react to a tap. Slow saving is shown. On a PC, the navigation and rows also move a little, unless the system asks for less motion.
 - On a phone, the categories come right after the amount.
 - The settings are in three groups.

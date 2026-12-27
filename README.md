@@ -87,29 +87,17 @@ Do not expose the app to the public internet. It is made for a home network or V
 
 The app is the same, but there is no server and no password. Your data is only on the phone, so **back it up now and then**: Settings, "Back up data". The app reminds you every two weeks. If you lose the phone or delete the app, only a backup brings the data back.
 
-### Android
-
-1. Download `not-evil-budget.apk` from the [latest release](https://github.com/maxmel29/not-evil-budget-server/releases/latest) and open it. It needs Android 10 or newer.
-2. Your phone asks whether your browser may install apps. Allow it.
-3. From 2027, many phones block apps whose developer is not registered. They need a one-time approval in the developer options, with a waiting time of one day.
-
-To update, install the newer file over the old one. Your data stays.
-
-Without a connection to a server, the app blocks every request to the internet.
-
-### iPhone and other devices
+### iPhone, Android and other devices
 
 1. Open **https://maxmel29.github.io/not-evil-budget-server/** in the browser.
-2. Tap the share button and choose "Add to Home Screen".
+2. Tap the share button or the menu of the browser and choose "Add to Home Screen".
 3. Open the app from the home screen. From then on it works offline and updates itself.
 
 The page is only the app. It has no database, and your entries never leave the device. Do not enter anything in the browser tab: iPhones delete the data of a tab after 7 days without use, so there the app only opens from the home screen.
 
-### Connect the Android app to your server
+### Use it with your server
 
-Settings, "Connection": enter the address of your server, for example `192.168.1.20:8344`. The server needs version 1.1.0 or newer. The app then shows the page of your server, with its password and its data. The data on the phone stays where it is. Nothing is copied or merged, and "Use only this phone" brings you back to it.
-
-On an iPhone, open the address of your server in the browser and [add that page to the home screen](#open-it-on-your-phone) instead. Pages from the internet cannot connect to an address in your home network.
+Open the address of your server in the browser and [add that page to the home screen](#open-it-on-your-phone). The page above cannot do this, because pages from the internet cannot connect to an address in your home network.
 
 ### Move to a server, or back
 
@@ -181,7 +169,7 @@ This needs Python 3.10 or newer. Data goes into `./data`. Without `BUDGET_HOST` 
 - Keep the app in your own network or behind a VPN.
 - The data is not encrypted on disk. Anyone with access to the server's files can read it.
 - Do not store account numbers or passwords in the app.
-- On the phone, the data is protected by the screen lock. The Android app keeps it out of cloud backups.
+- On the phone, the data is protected by the screen lock.
 
 ## Development
 
@@ -195,7 +183,7 @@ This needs Python 3.10 or newer. Data goes into `./data`. Without `BUDGET_HOST` 
 | `app/js/` | One file per page or dialog, no build step |
 | `app/lang/` | Translations |
 | `phone/` | Version without a server: storage in the browser, offline start, `build.py` |
-| `android/` | Android app around the same files: storage, file dialogs, `build.sh` |
+| `android/` | Android app around the same files, not released yet: storage, file dialogs, `build.sh` |
 | `tests/` | Tests with invented data |
 
 Texts in the code are English and act as keys. `app/lang/*.json` holds the translations. To add a language, copy one of these files, translate the values, then add it to the language menu in `index.html` and to `LOCALES` in `app/js/i18n.js`.
