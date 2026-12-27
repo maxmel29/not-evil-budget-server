@@ -24,6 +24,8 @@ export const presets = () =>
 
 export function clearEntry() {
   form.reset();
+  // reset() alone goes back to the day of the last entry.
+  dayField.value = "0";
   dateField.parentNode.hidden = true;
   preset = null;
   setKind("expense");

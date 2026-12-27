@@ -43,6 +43,13 @@ const { run, runPhone, same } = require("./browser.cjs");
   same(await page.isVisible("#closing"), false, "nothing to settle for a month without budgets");
   await click("#toast button");
 
+  same(await page.inputValue("[name=day]"), "0", "after an entry for another day, the next one is for today");
+  await page.selectOption("[name=day]", "other");
+  await page.fill("[name=date]", "2027-03-01");
+  await spend(5, "groceries");
+  same(await page.inputValue("[name=day]"), "0", "also after a date from the calendar");
+  await click("#toast button");
+
   await page.selectOption("[name=day]", "0");
   await spend(50, "groceries");
   same(
