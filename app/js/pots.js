@@ -26,7 +26,7 @@ export function potBar(pot, until) {
 export function potChoice(pot, amount) {
   const { left } = potStatus(pot);
   const text = left < 0 ? t`${money(-left)} over` : pot.kind === "goal" ? t`${money(left)} saved up` : t`${money(left)} left`;
-  return `<button class="target" value="${pot.id}"><span>${esc(pot.name)}</span><b class="num ${left < amount ? "down" : ""}">${text}</b></button>`;
+  return `<button class="target" value="${esc(pot.id)}"><span>${esc(pot.name)}</span><b class="num ${left < amount ? "down" : ""}">${text}</b></button>`;
 }
 
 export function potText(id, date = today()) {

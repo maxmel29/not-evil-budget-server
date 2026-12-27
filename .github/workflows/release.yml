@@ -1,15 +1,20 @@
-# Builds the image when a version tag such as v1.0.0 is pushed.
+# Runs when a version tag such as v1.1.0 is pushed: Docker image, web app and Android app.
+# Started by hand, it only publishes the web app and builds the Android app, for a trial.
 name: Release
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
 permissions:
   contents: read
-  packages: write
 jobs:
   image:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
       - name: Build and push
@@ -20,4 +25,57 @@ jobs:
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker buildx create --use
           # No RUN steps in the Dockerfile, so ARM needs no emulation.
-          docker buildx build --platform linux/amd64,linux/arm64 -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" --push .
+          docker buildx build --sbom=true --platform linux/amd64,linux/arm64 -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" --push .
+
+  # Needs Settings > Pages > Source "GitHub Actions" and the tag rule v* in the environment github-pages.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 phone/build.py dist
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  # Needs the secrets ANDROID_KEYSTORE (the key file as base64) and ANDROID_KEYSTORE_PASSWORD. See CONTRIBUTING.md.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::warning::No signing key, so no Android app."; exit 0; fi
+          export KEYSTORE="$RUNNER_TEMP/key.p12"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          version=0.0.1
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; fi
+          sh android/build.sh "$version"
+          mv android/build/budget.apk not-evil-budget.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: not-evil-budget
+          path: not-evil-budget.apk
+          if-no-files-found: ignore
+      - name: Attach to the release
+        if: github.ref_type == 'tag'
+        run: |
+          if [ ! -f not-evil-budget.apk ]; then exit 0; fi
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          gh release upload "$GITHUB_REF_NAME" not-evil-budget.apk --clobber

@@ -3,6 +3,8 @@ import { esc, toDate } from "./util.js";
 const LOCALES = { de: "de-AT", en: "en-GB", es: "es-ES", fr: "fr-FR", it: "it-IT", pt: "pt-PT" };
 export const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "PLN", "CZK", "HUF", "SEK", "NOK", "DKK", "TRY"];
 
+export const isLang = (name) => Object.hasOwn(LOCALES, name);
+
 export let lang = "en";
 export let currency = "EUR";
 let texts = {};
@@ -16,7 +18,7 @@ const saved = localStorage.getItem("budget-lang");
 export const preferredLang = LOCALES[saved] ? saved : (navigator.languages.map((l) => l.slice(0, 2)).find((l) => LOCALES[l]) ?? "en");
 
 export async function setLocale(newLang, newCurrency = currency) {
-  texts = newLang === "en" ? {} : await (await fetch(`/lang/${newLang}.json`)).json();
+  texts = newLang === "en" ? {} : await (await fetch(`lang/${newLang}.json`)).json();
   lang = newLang;
   currency = newCurrency;
   localStorage.setItem("budget-lang", lang);

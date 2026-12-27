@@ -8,12 +8,12 @@
     <meta name="apple-mobile-web-app-title" content="Budget" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="theme-color" content="#000000" />
-    <link rel="apple-touch-icon" href="/icon.png" />
-    <link rel="icon" href="/icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="preload" href="/digits.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/style.css" />
-    <script type="module" src="/js/app.js"></script>
+    <link rel="apple-touch-icon" href="icon.png" />
+    <link rel="icon" href="icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="preload" href="digits.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="js/app.js"></script>
   </head>
   <body>
     <nav>
@@ -22,8 +22,18 @@
       <a href="#settings">Settings</a>
     </nav>
     <p id="offline" class="note down" role="status" hidden>
-      The server cannot be reached. Check your connection to your home network or VPN.
+      <span data-server>The server cannot be reached. Check your connection to your home network or VPN.</span>
+      <span data-phone>The data on this phone cannot be opened. Close the app and open it again.</span>
     </p>
+    <section id="install" class="panel" data-phone hidden>
+      <h2>Put the app on your home screen</h2>
+      <p>In the browser, this device deletes your data after 7 days without use. On the home screen it stays.</p>
+      <ol>
+        <li>Tap the share button of your browser.</li>
+        <li>Choose “Add to Home Screen”.</li>
+        <li>Open the app from there. It also works offline.</li>
+      </ol>
+    </section>
     <main class="loading">
       <section id="view-add">
         <div id="closing" class="panel" hidden>
@@ -49,6 +59,9 @@
               <p id="per-day"></p>
               <p id="forecast" class="dim"></p>
               <div id="notes"></div>
+              <p id="backup-due" class="note" data-phone hidden>
+                Time for a backup. Your data is only on this phone. <a href="#settings/data">Back up data</a>
+              </p>
               <p class="row"><span>Emergency fund</span><b id="fund" class="num"></b></p>
               <div id="fund-bar"></div>
             </div>
@@ -314,12 +327,33 @@
           </p>
         </details>
 
-        <details class="panel">
+        <details class="panel" id="connection" hidden>
+          <summary>Connection</summary>
+          <form id="connect" class="grid" autocomplete="off" hidden>
+            <p class="wide dim">Your data is only on this phone. If you have your own server, the app can use that instead.</p>
+            <label class="wide"
+              >Address of your server<input name="address" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="192.168.1.20:8344"
+            /></label>
+            <button class="primary">Connect</button>
+          </form>
+          <p id="connect-web" class="dim" hidden>
+            To use your own server, open its address in the browser and add that page to the home screen. It gets its own icon there.
+          </p>
+          <div id="connected" hidden>
+            <p></p>
+            <button>Use only this phone</button>
+          </div>
+        </details>
+
+        <details class="panel" id="data">
           <summary>Back up data</summary>
+          <p class="note" data-phone>
+            Your data is only on this phone. If you lose the phone or delete the app, only a backup brings it back.
+          </p>
           <p class="dim">
             Everything in one file: entries, income, fixed costs, budgets and settings. Keep it somewhere safe, not only on this device.
           </p>
-          <p id="server-backup"></p>
+          <p id="server-backup" data-server></p>
           <p id="last-backup"></p>
           <div class="buttons">
             <button id="backup" class="primary">Back up everything</button>
@@ -337,10 +371,10 @@
         </details>
 
         <details class="panel">
-          <summary>Sign-in</summary>
-          <p class="dim">You stay signed in on this device for six months. Using the app extends that.</p>
+          <summary><span data-server>Sign-in</span><span data-phone>Data on this phone</span></summary>
+          <p class="dim" data-server>You stay signed in on this device for six months. Using the app extends that.</p>
           <div class="buttons">
-            <button id="sign-out">Sign out on this device</button>
+            <button id="sign-out" data-server>Sign out on this device</button>
             <button id="wipe" class="danger">Delete all data</button>
           </div>
         </details>
@@ -428,7 +462,8 @@
       <form method="dialog" autocomplete="off">
         <h3 id="wipe-title">Really delete everything?</h3>
         <p id="wipe-text"></p>
-        <p class="dim">Backups on the server and on your devices stay. You delete those yourself.</p>
+        <p class="dim" data-server>Backups on the server and on your devices stay. You delete those yourself.</p>
+        <p class="dim" data-phone>Backup files you saved stay. You delete those yourself.</p>
         <button value="backup">Back up first</button>
         <label
           ><span id="wipe-label"></span><input id="wipe-word" autocapitalize="characters" autocorrect="off" spellcheck="false"

@@ -1,7 +1,8 @@
 // The money rules, with fixed dates and invented numbers. Run: node tests/flows.cjs
-const { run, same } = require("./browser.cjs");
+// PHONE=1 tests the version without a server.
+const { run, runPhone, same } = require("./browser.cjs");
 
-run(8128, {}, async ({ page, context, errors, open, docs, setPassword }) => {
+(process.env.PHONE ? runPhone : run)(8128, {}, async ({ page, context, errors, open, docs, setPassword }) => {
   const at = (date, p = page) => p.clock.setFixedTime(new Date(`${date}T12:00:00`));
   const settle = () => page.waitForTimeout(250);
   const click = async (selector) => {
@@ -122,6 +123,7 @@ run(8128, {}, async ({ page, context, errors, open, docs, setPassword }) => {
   await open();
   same(await page.isVisible("#wishes-due"), true, "wish asks after 48 hours");
   await click("#wishes-due [data-buy]");
+  await page.locator("#wishes-due").waitFor({ state: "hidden" });
   same([await rest(), await page.isVisible("#wishes-due")], ["€375", false], "wish bought");
   await spend(30, "shopping");
   same(await page.isVisible("#impulse"), true, "warning before the online budget runs out");

@@ -3,3 +3,7 @@ data/
 __pycache__/
 node_modules/
 tests/output/
+dist/
+android/build/
+*.p12
+emulator.log

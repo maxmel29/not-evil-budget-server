@@ -143,3 +143,10 @@ export function potRate(pot) {
 }
 
 export const daysLeft = () => daysIn(thisMonth()) - new Date().getDate() + 1;
+
+// Two weeks after the last backup, or after the first entry.
+export const backupDue = () => {
+  const { expenses, settings } = state;
+  const since = settings.lastBackup ? toDate(settings.lastBackup) : Math.min(...expenses.map((e) => e.created));
+  return Date.now() - since > 14 * 864e5;
+};

@@ -207,7 +207,7 @@ function renderPots(until) {
   $("pots-overview").lastElementChild.innerHTML = pots
     .map(
       (p) =>
-        `<button class="target" data-filter="pot" value="${p.id}" aria-pressed="${filter.pot === p.id}"><span>${esc(p.name)}</span>${potBar(p, until)}<small class="wide">${potSummary(p, until)}</small></button>`,
+        `<button class="target" data-filter="pot" value="${esc(p.id)}" aria-pressed="${filter.pot === p.id}"><span>${esc(p.name)}</span>${potBar(p, until)}<small class="wide">${potSummary(p, until)}</small></button>`,
     )
     .join("");
 }
@@ -224,7 +224,7 @@ function renderCategories(expenses, share, reference, month) {
     .map(({ c, spent, budget }) => {
       const cls = reference ? "" : tone(spent, budget);
       const whole = reference ? max : budget;
-      return `<button class="target" data-filter="category" value="${c}" aria-pressed="${filter.category === c}">
+      return `<button class="target" data-filter="category" value="${esc(c)}" aria-pressed="${filter.category === c}">
         <span>${esc(b.categoryName(c))}</span><span class="num"><b class="${cls}">${money(spent)}</b>${reference ? "" : ` <span class="dim">/ ${euros(budget)}</span>`}</span>
         ${bar(whole ? spent / whole : 1, cls)}</button>`;
     })

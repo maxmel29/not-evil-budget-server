@@ -1,5 +1,5 @@
 import { t, tr } from "./i18n.js";
-import { $, hasIban } from "./util.js";
+import { $, esc, hasIban } from "./util.js";
 
 let toastTimer;
 export function toast(text, ...actions) {
@@ -67,7 +67,7 @@ export function rejectIban(text) {
 export const tone = (spent, budget) => (spent > budget + 0.004 ? "down" : spent >= budget * 0.8 ? "warn" : "up");
 export const bar = (share, cls = "") => `<span class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, share * 100))}%"></i></span>`;
 export const options = (list, selected) =>
-  list.map(([value, label]) => `<option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>`).join("");
+  list.map(([value, label]) => `<option value="${esc(value)}" ${value === selected ? "selected" : ""}>${label}</option>`).join("");
 
 // A form that adds entries and also changes existing ones. The reset button cancels.
 export function editForm(id, onsave) {

@@ -5,3 +5,6 @@ __pycache__
 tests
 docs
 node_modules
+android
+phone
+dist

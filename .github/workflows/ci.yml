@@ -20,7 +20,7 @@ jobs:
       - name: Lint
         run: |
           pip install ruff
-          ruff check --select E,F,B,SIM,UP --line-length 140 server.py bank_csv.py tests
+          ruff check --select E,F,B,SIM,UP --line-length 140 server.py bank_csv.py phone tests
       - name: Server and translation tests
         run: |
           python3 -m unittest discover tests
@@ -28,9 +28,48 @@ jobs:
       - name: Browser tests
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           node tests/e2e.cjs
           node tests/flows.cjs
+      - name: Browser tests without a server
+        run: |
+          node tests/phone.cjs
+          PHONE=1 node tests/flows.cjs
+      - name: The same in the browser engine of iPhones
+        env:
+          BROWSER: webkit
+        run: |
+          node tests/e2e.cjs
+          node tests/flows.cjs
+          node tests/phone.cjs
+          PHONE=1 node tests/flows.cjs
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Build
+        run: |
+          keytool -genkeypair -keystore key.p12 -storepass test-password -alias budget -dname CN=Test -keyalg RSA -validity 1
+          KEYSTORE="$PWD/key.p12" KEYSTORE_PASSWORD=test-password sh android/build.sh 1.2.3
+          sh android/build.sh
+      - name: Test in an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          npm install --no-save playwright
+          npx playwright install android
+          sh tests/emulator.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android
+          path: |
+            android/build/budget.apk
+            tests/output/
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -50,3 +89,13 @@ jobs:
         run: |
           docker stop not-evil-budget
           test "$(docker inspect not-evil-budget --format '{{.State.ExitCode}}')" = 0
+      - name: Update from 1.0.0 with data
+        run: |
+          docker compose down
+          bash tests/update.sh
+      - name: No critical security holes in the image
+        run: |
+          curl -fsSL -o trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz" | sha256sum -c
+          tar -xzf trivy.tar.gz trivy
+          ./trivy image --ignore-unfixed --severity CRITICAL --exit-code 1 budget-new

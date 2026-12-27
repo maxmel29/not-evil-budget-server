@@ -1,5 +1,6 @@
 import { t, tr, money, euros, amountInput, currencyOptions, currency, lang, formatDate, monthLabel } from "./i18n.js";
-import { state, save, saveSettings, remove, signOut } from "./store.js";
+import { state, save, saveSettings, remove } from "./store.js";
+import { signOut } from "./backend.js";
 import { confirmDelete, editForm, onSubmit, options, rejectIban, toast } from "./ui.js";
 import { $, addMonths, daysIn, esc, monthRange, newId, parseAmount, sum, thisMonth, today } from "./util.js";
 import * as b from "./budget.js";
@@ -137,7 +138,7 @@ function renderBudgets() {
     .categories()
     .map(
       (c) =>
-        `<label>${esc(b.categoryName(c))}<input name="${c}" inputmode="decimal" value="${amountInput(state.settings.budgets?.[c] ?? 0)}"></label>`,
+        `<label>${esc(b.categoryName(c))}<input name="${esc(c)}" inputmode="decimal" value="${amountInput(state.settings.budgets?.[c] ?? 0)}"></label>`,
     )
     .join("");
 }

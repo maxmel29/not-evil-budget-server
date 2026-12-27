@@ -1,6 +1,11 @@
 # Not Evil Budget Server
 
-A small budget app for your homelab. It shows what is left this month, and you add an expense from your phone in a few taps. No bank connection, no account with anyone, no tracking.
+A small budget app for your homelab, or just for your phone. It shows what is left this month, and you add an expense in a few taps. No bank connection, no account with anyone, no tracking.
+
+There are two ways to use it:
+
+- **[With a server](#install-with-docker):** runs in Docker at home, works on all your devices, backs up on its own.
+- **[On your phone only](#on-your-phone-only):** no server, works offline, the data stays on the phone.
 
 | Add an expense | Categories | Month | Year |
 | --- | --- | --- | --- |
@@ -18,9 +23,9 @@ All numbers in the screenshots are invented.
 - Full backup as one JSON file, table export as CSV
 - Import of CSV files from your bank, offline
 - English, German, Spanish, French, Italian and Portuguese
-- One user, several devices. Changes from another device show up within 30 seconds.
+- With a server: one user, several devices. Changes from another device show up within 30 seconds.
 
-It needs only Python and SQLite. There are no third-party packages, and the app loads nothing from the internet.
+The server needs only Python and SQLite. There are no third-party packages, and the app loads nothing from the internet.
 
 ## Install with Docker
 
@@ -78,6 +83,38 @@ To put the app on your home screen, open it in the phone's browser and choose "A
 
 Do not expose the app to the public internet. It is made for a home network or VPN.
 
+## On your phone only
+
+The app is the same, but there is no server and no password. Your data is only on the phone, so **back it up now and then**: Settings, "Back up data". The app reminds you every two weeks. If you lose the phone or delete the app, only a backup brings the data back.
+
+### Android
+
+1. Download `not-evil-budget.apk` from the [latest release](https://github.com/maxmel29/not-evil-budget-server/releases/latest) and open it. It needs Android 10 or newer.
+2. Your phone asks whether your browser may install apps. Allow it.
+3. From 2027, many phones block apps whose developer is not registered. They need a one-time approval in the developer options, with a waiting time of one day.
+
+To update, install the newer file over the old one. Your data stays.
+
+Without a connection to a server, the app blocks every request to the internet.
+
+### iPhone and other devices
+
+1. Open **https://maxmel29.github.io/not-evil-budget-server/** in the browser.
+2. Tap the share button and choose "Add to Home Screen".
+3. Open the app from the home screen. From then on it works offline and updates itself.
+
+The page is only the app. It has no database, and your entries never leave the device. Do not enter anything in the browser tab: iPhones delete the data of a tab after 7 days without use, so there the app only opens from the home screen.
+
+### Connect the Android app to your server
+
+Settings, "Connection": enter the address of your server, for example `192.168.1.20:8344`. The server needs version 1.1.0 or newer. The app then shows the page of your server, with its password and its data. The data on the phone stays where it is. Nothing is copied or merged, and "Use only this phone" brings you back to it.
+
+On an iPhone, open the address of your server in the browser and [add that page to the home screen](#open-it-on-your-phone) instead. Pages from the internet cannot connect to an address in your home network.
+
+### Move to a server, or back
+
+Back up in one version, then use "Restore backup" in the other. The format is the same.
+
 ## Settings
 
 Set these under `environment`. All are optional.
@@ -112,7 +149,7 @@ docker compose up -d
 
 Your data stays in `data`.
 
-To stay on one version, replace `latest` with a version number such as `1.0.0`.
+See the [changelog](CHANGELOG.md) for what is new. To stay on one version, replace `latest` with a version number such as `1.0.0`.
 
 ## Build it yourself
 
@@ -143,6 +180,7 @@ This needs Python 3.10 or newer. Data goes into `./data`. Without `BUDGET_HOST` 
 - Behind a reverse proxy, set the HSTS header there.
 - The data is not encrypted on disk. Anyone with access to the server's files can read it.
 - Do not store account numbers or passwords in the app.
+- On the phone, the data is protected by the screen lock. The Android app keeps it out of cloud backups.
 
 ## Development
 
@@ -151,9 +189,12 @@ This needs Python 3.10 or newer. Data goes into `./data`. Without `BUDGET_HOST` 
 | `server.py` | Web server, storage, sign-in, backups |
 | `bank_csv.py` | Turns a bank's CSV file into a backup file |
 | `app/js/budget.js` | All calculations |
-| `app/js/store.js` | Loads and saves the data |
+| `app/js/store.js` | Keeps the data in memory and saves changes |
+| `app/js/backend.js` | Connection to the server |
 | `app/js/` | One file per page or dialog, no build step |
 | `app/lang/` | Translations |
+| `phone/` | Version without a server: storage in the browser, offline start, `build.py` |
+| `android/` | Android app around the same files: storage, file dialogs, `build.sh` |
 | `tests/` | Tests with invented data |
 
 Texts in the code are English and act as keys. `app/lang/*.json` holds the translations. To add a language, copy one of these files, translate the values, then add it to the language menu in `index.html` and to `LOCALES` in `app/js/i18n.js`.
@@ -164,7 +205,11 @@ node tests/i18n.cjs
 npm install --no-save playwright && npx playwright install chromium
 node tests/e2e.cjs
 node tests/flows.cjs
+node tests/phone.cjs
+PHONE=1 node tests/flows.cjs
 ```
+
+`python3 phone/build.py dist` builds the web app without a server. Any web server with HTTPS can deliver it. `sh android/build.sh` builds a test version of the Android app and needs the Android SDK. CI also runs the app in an Android emulator and in the browser engine that iPhones use.
 
 ## License
 

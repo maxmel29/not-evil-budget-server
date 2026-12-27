@@ -1,6 +1,7 @@
 import { t } from "./i18n.js";
 import { $ } from "./util.js";
 import { toast } from "./ui.js";
+import * as backend from "./backend.js";
 
 const LISTS = ["expenses", "received", "fixed", "income"];
 export const state = { expenses: [], received: [], fixed: [], income: [], settings: {}, backedUp: null };
@@ -12,19 +13,6 @@ let writes = 0;
 let pending = 0;
 let loading = null;
 let onChange;
-
-async function call(method, url, body) {
-  const res = await fetch(url, {
-    method,
-    cache: "no-store",
-    signal: AbortSignal.timeout(10000),
-    headers: { "X-Budget-App": "1", "Content-Type": "application/json" },
-    body: body && JSON.stringify(body),
-  });
-  if (res.status === 401) location.replace("/login");
-  if (!res.ok) throw new Error(`${method} ${url}: ${res.status}`);
-  return res.status === 204 ? null : res.json();
-}
 
 function apply() {
   for (const list of LISTS) state[list] = [];
@@ -39,7 +27,7 @@ function apply() {
 async function load() {
   for (;;) {
     const before = writes;
-    const res = await call("GET", stale || !docs ? "/api/data" : `/api/data?rev=${rev}`);
+    const res = await backend.load(stale || !docs ? null : rev);
     // An answer from before our own write would bring back the old state.
     if (pending || before !== writes) {
       await new Promise((done) => setTimeout(done, 150));
@@ -74,11 +62,11 @@ export function start(changed) {
   return refresh();
 }
 
-async function write(method, url, body, change) {
+async function write(request, change) {
   pending++;
   writes++;
   try {
-    const res = await call(method, url, body);
+    const res = await request;
     change(res.data);
     // A skipped revision means another device wrote in between.
     if (res.rev === rev + 1) rev = res.rev;
@@ -99,18 +87,23 @@ async function write(method, url, body, change) {
   }
 }
 
-const writeDoc = (method, path, body) => write(method, `/api/doc/${path}`, body, (data) => (docs[path] = data));
-export const save = (list, id, data) => writeDoc("PUT", `lists/${list}/${id}`, data);
-export const saveSettings = (changes) => writeDoc("PATCH", "settings", changes);
-export const remove = (list, id) => write("DELETE", `/api/doc/lists/${list}/${id}`, undefined, () => delete docs[`lists/${list}/${id}`]);
-export const removeAll = () => write("DELETE", "/api/data", undefined, () => (docs = {}));
+export function save(list, id, data) {
+  const path = `lists/${list}/${id}`;
+  return write(backend.put(path, data), (saved) => (docs[path] = saved));
+}
+export const saveSettings = (changes) => write(backend.mergeSettings(changes), (saved) => (docs.settings = saved));
+export function remove(list, id) {
+  const path = `lists/${list}/${id}`;
+  return write(backend.remove(path), () => delete docs[path]);
+}
+export const removeAll = () => write(backend.wipe(), () => (docs = {}));
 
 // Data by path, null deletes.
 export async function saveMany(changes) {
   const entries = Object.entries(changes);
-  for (let i = 0; i < entries.length; i += 1000) {
-    const part = Object.fromEntries(entries.slice(i, i + 1000));
-    const ok = await write("POST", "/api/data", part, () => {
+  for (let i = 0; i < entries.length; i += backend.MAX_DOCS) {
+    const part = Object.fromEntries(entries.slice(i, i + backend.MAX_DOCS));
+    const ok = await write(backend.putMany(part), () => {
       for (const [path, data] of Object.entries(part)) {
         if (data) docs[path] = data;
         else delete docs[path];
@@ -119,9 +112,4 @@ export async function saveMany(changes) {
     if (!ok) return false;
   }
   return true;
-}
-
-export async function signOut() {
-  await call("POST", "/api/logout");
-  location.replace("/login");
 }

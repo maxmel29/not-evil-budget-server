@@ -8,4 +8,18 @@ Bug reports, translations and small improvements are welcome. For a new feature,
 - Texts are written in English in the code. Add the translation to every file in `app/lang/`.
 - Run the tests listed in the [README](README.md#development).
 
+## Release
+
+1. Update [CHANGELOG.md](CHANGELOG.md).
+2. Create a release with a new tag such as `v1.1.0`. The Docker image, the web app and the Android app are built from it.
+
+The Android app is signed with a key that must stay the same forever. Without it, nobody can install an update over their app. Create it once, keep a copy of the file and the password in a safe place, and never commit it:
+
+```sh
+keytool -genkeypair -keystore budget-key.p12 -alias budget -dname "CN=Not Evil Budget" -keyalg RSA -keysize 4096 -validity 36500
+base64 -w 0 budget-key.p12
+```
+
+Save the output as the repository secret `ANDROID_KEYSTORE` and the password as `ANDROID_KEYSTORE_PASSWORD`. Without them, a release has no Android app.
+
 By contributing you agree that your work is released under the [AGPL-3.0](LICENSE).

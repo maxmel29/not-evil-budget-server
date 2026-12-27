@@ -2,29 +2,11 @@ import { t, tr, lang, formatDate } from "./i18n.js";
 import { state, saveMany, saveSettings, removeAll } from "./store.js";
 import { ask, once, openDialog, toast } from "./ui.js";
 import { $, today } from "./util.js";
+import { saveFile } from "./files.js";
 import { categoryName, pots, potName, RECEIVED } from "./budget.js";
 
 const APP = "not-evil-budget";
 const LISTS = ["expenses", "received", "fixed", "income"];
-
-async function saveFile(name, type, content) {
-  const file = new File([content], name, { type });
-  // Some phones have no useful download folder, so offer the share sheet there. It needs HTTPS.
-  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(file);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  return true;
-}
 
 $("backup").onclick = once(async () => {
   const lists = Object.fromEntries(LISTS.map((list) => [list, state[list]]));

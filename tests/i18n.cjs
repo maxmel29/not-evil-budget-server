@@ -1,7 +1,9 @@
 // Checks that every text is translated, and that no translation is left over.
 const fs = require("fs");
 const path = require("path");
-const app = path.join(__dirname, "..", "app");
+const root = path.join(__dirname, "..");
+const app = path.join(root, "app");
+const list = (...folder) => fs.readdirSync(path.join(root, ...folder)).map((file) => path.join(root, ...folder, file));
 
 const used = new Set();
 function readTemplate(src, i) {
@@ -26,18 +28,18 @@ const known = new Set(Object.values(languages).flatMap(Object.keys));
 
 const failures = [];
 const fail = (...text) => failures.push(text.join(" "));
-for (const file of fs.readdirSync(path.join(app, "js"))) {
-  const src = fs.readFileSync(path.join(app, "js", file), "utf8").replace(/^\s*\/\/.*$/gm, "");
+for (const file of [...list("app", "js"), ...list("phone", "web", "js"), ...list("android", "web", "js")]) {
+  const src = fs.readFileSync(file, "utf8").replace(/^\s*\/\/.*$/gm, "");
   for (const m of src.matchAll(/(?<![\w$])t`/g)) used.add(readTemplate(src, m.index + 2).key);
   // Texts passed to tr() are plain strings.
   for (const [, text] of src.matchAll(/"((?:[^"\\\n]|\\.)+)"/g)) if (known.has(text)) used.add(text);
 }
-for (const file of ["index.html", "login.html"]) {
-  const html = fs.readFileSync(path.join(app, file), "utf8").replace(/<head>[^]*<\/head>/, "");
+for (const file of ["app/index.html", "app/login.html", "android/web/offline.html"]) {
+  const html = fs.readFileSync(path.join(root, file), "utf8").replace(/<head>[^]*<\/head>/, "");
   const texts = [...html.matchAll(/>([^<>]+)</g), ...html.matchAll(/(?:placeholder|aria-label)="([^"]+)"/g)];
   for (const [, text] of texts) used.add(text.trim().replace(/\s+/g, " ").replace(/&#10;/g, "\n"));
 }
-const SAME = ["", "‹", "›", "Not Evil Budget", "(AGPL-3.0)", "Deutsch", "English", "Español", "Français", "Italiano", "Português"];
+const SAME = ["", "192.168.1.20:8344", "‹", "›", "Not Evil Budget", "(AGPL-3.0)", "Deutsch", "English", "Español", "Français", "Italiano", "Português"];
 SAME.forEach((text) => used.delete(text));
 
 const placeholders = (s) => (s.match(/\{\d\}/g) ?? []).sort().join();

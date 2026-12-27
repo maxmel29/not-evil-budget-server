@@ -88,6 +88,8 @@ function renderSummary() {
     );
   $("notes").innerHTML = notes.map((n) => `<p class="note">${esc(n)}</p>`).join("");
 
+  $("backup-due").hidden = !b.backupDue();
+
   $("fund").innerHTML = `${euros(b.fund())} <span class="dim">${t`of ${euros(b.goal())}`}</span>`;
   $("fund-bar").innerHTML = bar(b.goal() ? b.fund() / b.goal() : 0);
 
@@ -132,7 +134,7 @@ function renderEntry() {
     .overspent()
     .map(
       (c) =>
-        `<div class="item"><span>${t`${esc(b.categoryName(c))} is ${money(-b.leftIn(c))} over.`}</span><button value="${c}">${t`Balance`}</button></div>`,
+        `<div class="item"><span>${t`${esc(b.categoryName(c))} is ${money(-b.leftIn(c))} over.`}</span><button value="${esc(c)}">${t`Balance`}</button></div>`,
     )
     .join("");
 
@@ -150,7 +152,7 @@ function expenseTargets(selected) {
     const budget = b.budgetOf(month, c);
     const left = b.leftIn(c);
     const cls = tone(budget - left, budget);
-    return `<button type="button" class="target ${c === selected ? "selected" : ""}" value="${c}">
+    return `<button type="button" class="target ${c === selected ? "selected" : ""}" value="${esc(c)}">
       <span>${esc(b.categoryName(c))}</span><b class="num ${cls}">${leftText(left)}</b>
       ${bar(budget > 0 ? (budget - left) / budget : left ? 1 : 0, cls)}</button>`;
   });
