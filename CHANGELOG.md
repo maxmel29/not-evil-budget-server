@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.1.1
+
+- With a server: the first page warns when the last automatic backup failed.
+- An amount such as 10+5 is refused. Before, it was read as 105.
+- After an entry for another day, the next one starts on today again. Before, it silently kept the other day.
+- Categories without a budget are no longer orange when nothing was spent.
+
 ## 1.1.0
 
 - New: use the app without a server, as a web app on the home screen. The data stays on the phone.

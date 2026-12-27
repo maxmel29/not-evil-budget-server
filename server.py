@@ -165,6 +165,7 @@ class Store:
         self.backups = folder / "backups"
         self.backups.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
+        self.backup_failed = False
         self.db = sqlite3.connect(folder / "budget.db", check_same_thread=False)
         self.db.executescript(
             "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;"
@@ -321,13 +322,18 @@ class Store:
             if last_of_month[f.stem[-10:-3]] != f:
                 f.unlink()
 
+    def backup_if_changed(self):
+        try:
+            if self.meta("backup_rev") != str(self.rev()):
+                self.backup()
+            self.backup_failed = False
+        except Exception as e:
+            self.backup_failed = True
+            log.error("backup failed: %r", e)
+
     def backup_loop(self):
         while True:
-            try:
-                if self.meta("backup_rev") != str(self.rev()):
-                    self.backup()
-            except Exception as e:
-                log.error("backup failed: %r", e)
+            self.backup_if_changed()
             time.sleep(3600)
 
 
@@ -469,10 +475,12 @@ class Handler(BaseHTTPRequestHandler):
         if reading and p == "/":
             return self.file("/index.html", headers)
         if reading and p == "/api/data":
-            if parse_qs(u.query).get("rev") == [str(self.store.rev())]:
+            query, failed = parse_qs(u.query), self.store.backup_failed
+            if query.get("rev") == [str(self.store.rev())] and (query.get("backupFailed") == ["true"]) == failed:
                 return self.reply(204, headers=headers)
             rev, docs = self.store.everything()
-            body = json.dumps({"rev": rev, "docs": docs, "backedUp": self.store.meta("backup_date")}, ensure_ascii=False).encode()
+            state = {"rev": rev, "docs": docs, "backedUp": self.store.meta("backup_date"), "backupFailed": failed}
+            body = json.dumps(state, ensure_ascii=False).encode()
             if self.accepts_gzip():
                 body = gzip.compress(body, 5)
                 headers.append(("Content-Encoding", "gzip"))

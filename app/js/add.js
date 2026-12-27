@@ -24,6 +24,8 @@ export const presets = () =>
 
 export function clearEntry() {
   form.reset();
+  // reset() alone goes back to the day of the last entry.
+  dayField.value = "0";
   dateField.parentNode.hidden = true;
   preset = null;
   setKind("expense");
@@ -89,6 +91,7 @@ function renderSummary() {
   $("notes").innerHTML = notes.map((n) => `<p class="note">${esc(n)}</p>`).join("");
 
   $("backup-due").hidden = !b.backupDue();
+  $("backup-failed").hidden = !state.backupFailed;
 
   $("fund").innerHTML = `${euros(b.fund())} <span class="dim">${t`of ${euros(b.goal())}`}</span>`;
   $("fund-bar").innerHTML = bar(b.goal() ? b.fund() / b.goal() : 0);

@@ -84,7 +84,7 @@ export function rejectIban(text) {
   return true;
 }
 
-export const tone = (spent, budget) => (spent > budget + 0.004 ? "down" : spent >= budget * 0.8 ? "warn" : "up");
+export const tone = (spent, budget) => (spent > budget + 0.004 ? "down" : !budget ? "" : spent >= budget * 0.8 ? "warn" : "up");
 export const bar = (share, cls = "") => `<span class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, share * 100))}%"></i></span>`;
 export const options = (list, selected) =>
   list.map(([value, label]) => `<option value="${esc(value)}" ${value === selected ? "selected" : ""}>${label}</option>`).join("");

@@ -101,6 +101,13 @@ class Http(unittest.TestCase):
                 self.assertEqual(self.call("PATCH", "/api/doc/settings", {key: value})[0], 400, f"{key}: {value}")
         self.assertEqual(self.docs(), {})
 
+    def test_device_learns_about_a_failed_backup_without_a_new_entry(self):
+        self.sign_in()
+        rev = json.loads(self.call("GET", "/api/data")[1])["rev"]
+        self.assertEqual(self.call("GET", f"/api/data?rev={rev}&backupFailed=false")[0], 204)
+        status, body, _ = self.call("GET", f"/api/data?rev={rev}&backupFailed=true")
+        self.assertEqual((status, json.loads(body)["backupFailed"]), (200, False))
+
     def test_many_at_once_or_nothing(self):
         self.sign_in()
         one, two = "lists/expenses/x1", "lists/expenses/x2"
@@ -195,6 +202,17 @@ class StoreTest(unittest.TestCase):
         self.store.write({"lists/expenses/x1": ENTRY, "settings": {"lang": "fr"}})
         data = json.loads(self.store.backup().read_text())
         self.assertEqual((data["expenses"], data["settings"]), ([{**ENTRY, "id": "x1"}], {"lang": "fr"}))
+
+    def test_failed_backup_is_remembered_until_one_works(self):
+        self.store.write({"lists/expenses/x1": ENTRY})
+        blocked = self.store.backups / f"not-evil-budget-backup-{datetime.date.today()}.tmp"
+        blocked.mkdir()
+        with self.assertLogs("budget", "ERROR"):
+            self.store.backup_if_changed()
+        self.assertTrue(self.store.backup_failed)
+        blocked.rmdir()
+        self.store.backup_if_changed()
+        self.assertFalse(self.store.backup_failed)
 
     def test_old_backups_are_cleaned_up(self):
         first = datetime.date(2027, 1, 1)
