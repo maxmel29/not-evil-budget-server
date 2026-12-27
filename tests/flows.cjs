@@ -169,6 +169,8 @@ const { run, runPhone, same } = require("./browser.cjs");
   await click("#closing [value=save]");
   same([...(await both()), await page.isVisible("#closing")], ["€600", "€1,625", false], "rest to savings, balancing ends with the month");
   await click("#toast button");
+  // The buttons ignore a second tap for 0.4 seconds.
+  await page.waitForTimeout(400);
   await page.uncheck("#closing-planned");
   await click("#closing [value=carry]");
   same(await both(), ["€975", "€1,100"], "rest carried into April, planned savings switched off");
