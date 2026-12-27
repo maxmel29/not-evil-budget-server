@@ -9,7 +9,7 @@ const LISTS = ["expenses", "received", "fixed", "income"];
 
 async function saveFile(name, type, content) {
   const file = new File([content], name, { type });
-  // iPhones have no useful download folder, so offer the share sheet there. It needs HTTPS.
+  // Some phones have no useful download folder, so offer the share sheet there. It needs HTTPS.
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
