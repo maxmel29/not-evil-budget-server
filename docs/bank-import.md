@@ -31,22 +31,21 @@ In the app, open Settings and save your budgets. Then set "Budgets start in" to 
 
 ### What the CSV file needs
 
-| A: Date | B: What | C: Amount |
-| --- | --- | --- |
-| 05.01.2027 | Bakery | -4,50 |
-| 06.01.2027 | Gas station | -52,30 |
+This is the [example file](example/bank.csv), opened in a spreadsheet:
+
+![Spreadsheet with the columns Date, What and Amount, one transaction per row, spending with a minus sign](screenshots/bank-csv.png)
 
 Two things matter:
 
 - The first line must contain the column names `Date`, `What` and `Amount`.
 - Spending has a minus sign. If your bank leaves it out, add `--spending-positive` in step 4.
 
-As a CSV file it looks like this:
+In a text editor it looks like this:
 
 ```text
 Date;What;Amount
-05.01.2027;Bakery;-4,50
-06.01.2027;Gas station;-52,30
+03.12.2026;Corner bakery;-4,50
+04.12.2026;Gas station north;-52,30
 ```
 
 You can make this file in any spreadsheet and save it as CSV.
