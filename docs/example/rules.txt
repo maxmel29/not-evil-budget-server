@@ -1,0 +1,6 @@
+skip: savings transfer, card bill, rent, insurance
+groceries: bakery, supermarket, butcher
+eating: restaurant, pizza, canteen
+shopping: online
+transport: gas station, railway, parking
+yearly: garage, doctor

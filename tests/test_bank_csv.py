@@ -88,6 +88,13 @@ class BankCsv(unittest.TestCase):
         for text, value in cases.items():
             self.assertEqual(bank_csv.parse_amount(text), value, text)
 
+    def test_example_gives_the_totals_in_the_guide(self):
+        example = ROOT / "docs" / "example"
+        result, _ = self.run_tool((example / "bank.csv").read_text("utf-8"), rules=(example / "rules.txt").read_text("utf-8"))
+        totals = result.stdout.split("Written to")[0]
+        self.assertIn(totals, (ROOT / "docs" / "bank-import.md").read_text("utf-8"))
+        self.assertIn("groceries ", totals)
+
     def test_wrong_column_shows_the_start_of_the_file(self):
         result, backup = self.run_tool(GERMAN, "--date", "Datum", "--amount", "Betrag", "--what", "Empfänger")
         self.assertIn("Buchungstag;Empfänger", result.stderr)

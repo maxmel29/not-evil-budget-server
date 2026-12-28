@@ -2,6 +2,22 @@
 
 You export a CSV file from your bank, turn it into a JSON file with `bank_csv.py`, and restore that file in the app. There is no connection to your bank, and the script works offline.
 
+## Try it with invented data
+
+You can go through all steps without your own bank data. Download [`bank.csv`](example/bank.csv) and [`rules.txt`](example/rules.txt), start with step 4 and compare the totals:
+
+```text
+groceries       5 entries       137.22
+eating          3 entries        63.50
+shopping        1 entries        23.90
+transport       3 entries        75.70
+other           1 entries        32.00
+yearly          1 entries      1034.56
+Left out: 2 with money received, 2 by your rules, 0 unreadable.
+```
+
+If you load the result into the app, tap "Undo" right after it to remove the invented entries again.
+
 ## 1. Set up the app first
 
 In the app, open Settings and save your budgets. Then set "Budgets start in" to the current month. Older months are then for reference only, and the app does not ask you to close each of them.
